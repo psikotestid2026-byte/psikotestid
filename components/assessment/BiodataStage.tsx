@@ -12,6 +12,8 @@ interface BiodataStageProps {
   setPhoneNumber: (val: string) => void;
   position: string;
   setPosition: (val: string) => void;
+  dateOfBirth: string;
+  setDateOfBirth: (val: string) => void;
   nik: string;
   setNik: (val: string) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -21,6 +23,7 @@ interface BiodataStageProps {
   showIdentity?: boolean;
   phoneLocked?: boolean;
   positionLocked?: boolean;
+  birthDateLocked?: boolean;
   submitLabel?: string;
   isSubmitting?: boolean;
 }
@@ -34,6 +37,8 @@ export function BiodataStage({
   setPhoneNumber,
   position,
   setPosition,
+  dateOfBirth,
+  setDateOfBirth,
   nik,
   setNik,
   onSubmit,
@@ -42,11 +47,13 @@ export function BiodataStage({
   showIdentity = true,
   phoneLocked = false,
   positionLocked = false,
+  birthDateLocked = false,
   submitLabel,
   isSubmitting = false,
 }: BiodataStageProps) {
   const [phoneError, setPhoneError] = useState('');
   const [positionError, setPositionError] = useState('');
+  const [birthDateError, setBirthDateError] = useState('');
   const ring = { '--tw-ring-color': brandColor } as React.CSSProperties;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -54,12 +61,15 @@ export function BiodataStage({
     const errors = openingFormErrors({
       phone: phoneNumber,
       position,
+      birthDate: dateOfBirth,
       phoneLocked,
       positionLocked,
+      birthDateLocked,
     });
     setPhoneError(errors.phone || '');
     setPositionError(errors.position || '');
-    if (errors.phone || errors.position) return;
+    setBirthDateError(errors.birthDate || '');
+    if (errors.phone || errors.position || errors.birthDate) return;
     onSubmit(e);
   };
 
@@ -72,7 +82,7 @@ export function BiodataStage({
         <p className="text-slate-500 text-sm mt-1">
           {showIdentity
             ? 'Lengkapi informasi data diri Anda sebelum memulai pengerjaan tes.'
-            : 'Isi posisi dan nomor telepon Anda. Data yang sudah tersimpan tidak perlu diisi ulang.'}
+            : 'Isi posisi, nomor telepon, dan tanggal lahir Anda. Data yang sudah tersimpan tidak perlu diisi ulang.'}
         </p>
       </div>
       <Card>
@@ -198,6 +208,45 @@ export function BiodataStage({
             {positionError ? (
               <p id="biodata-position-error" className="text-xs text-red-600 ml-1">
                 {positionError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="biodata-birth-date" className="text-xs font-bold text-slate-500 uppercase ml-1">
+              Tanggal Lahir
+            </label>
+            <div className="relative">
+              <input
+                id="biodata-birth-date"
+                type="date"
+                autoComplete="bday"
+                required={!birthDateLocked}
+                readOnly={birthDateLocked}
+                aria-readonly={birthDateLocked || undefined}
+                aria-invalid={birthDateError ? true : undefined}
+                aria-describedby={birthDateError ? 'biodata-birth-date-error' : undefined}
+                value={dateOfBirth}
+                onChange={(e) => {
+                  if (birthDateLocked) return;
+                  setBirthDateError('');
+                  setDateOfBirth(e.target.value);
+                }}
+                className={`w-full border rounded-xl px-4 py-3.5 text-sm outline-none focus:ring-2 transition-all ${
+                  birthDateLocked ? 'bg-slate-50 text-slate-600 border-slate-200 cursor-not-allowed pr-10' : 'border-slate-200'
+                }`}
+                style={ring}
+              />
+              {birthDateLocked && <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5" />}
+            </div>
+            {birthDateLocked ? (
+              <p className="text-[11px] text-slate-400 ml-1">Sudah tersimpan</p>
+            ) : (
+              <p className="text-[11px] text-slate-400 ml-1">Usia saat ini harus 10 sampai 100 tahun.</p>
+            )}
+            {birthDateError ? (
+              <p id="biodata-birth-date-error" className="text-xs text-red-600 ml-1">
+                {birthDateError}
               </p>
             ) : null}
           </div>

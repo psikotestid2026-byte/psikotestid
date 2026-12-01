@@ -16,6 +16,7 @@ import { PAPI_ASPECT_DETAILS, type PapiAspect } from '@/lib/scoring/papi';
 import { MSDT_TYPE_DETAILS, type MsdtDimension } from '@/lib/scoring/msdt';
 import { WPT_CATEGORIES } from '@/lib/scoring/wpt';
 import { getResultSummary, readWptReportFigures } from '@/lib/reportSummary';
+import { ageInYears, parseCalendarDate } from '@/lib/calendarDate';
 import { isSkippedDetailTest, normalizeTestCode, partitionReportResults } from '@/lib/combinedReport';
 
 export const REPORT_FOOTER = 'Laporan ini diterbitkan secara resmi & terverifikasi oleh theaim.id';
@@ -131,6 +132,27 @@ function textOrDash(value: unknown): string {
   return text || '-';
 }
 
+/** Completion time when it exists, otherwise the start time. */
+export function assessmentMoment(participant: Record<string, unknown> | null | undefined): unknown {
+  const source = participant || {};
+  const completed = source.completed_at;
+  if (completed != null && String(completed).trim() !== '') return completed;
+  const started = source.started_at;
+  if (started != null && String(started).trim() !== '') return started;
+  return null;
+}
+
+/** Full years at the assessment date. A later birthday in that year is not counted yet. */
+export function assessmentAgeText(participant: Record<string, unknown> | null | undefined): string {
+  const source = participant || {};
+  const birth = parseCalendarDate(source.date_of_birth);
+  const on = parseCalendarDate(assessmentMoment(source));
+  if (!birth || !on) return '-';
+  const age = ageInYears(birth, on);
+  if (age < 0) return '-';
+  return `${age} tahun`;
+}
+
 export function coverFields(participant: Record<string, unknown> | null | undefined) {
   const source = participant || {};
   return [
@@ -139,8 +161,8 @@ export function coverFields(participant: Record<string, unknown> | null | undefi
     { label: 'Posisi (level posisi)', value: textOrDash(source.position || source.job_title || source.level) },
     { label: 'Instansi / perusahaan', value: textOrDash(source.company_name) },
     { label: 'Status', value: sessionStatusLabel(source.status) },
-    { label: 'Mulai ujian', value: formatIdDateTime(source.started_at) },
-    { label: 'Selesai ujian', value: formatIdDateTime(source.completed_at) },
+    { label: 'Usia', value: assessmentAgeText(source) },
+    { label: 'Tanggal Asesmen', value: formatReportDate(assessmentMoment(source)) },
   ];
 }
 

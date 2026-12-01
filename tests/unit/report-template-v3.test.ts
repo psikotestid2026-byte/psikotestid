@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculateBigFiveScore } from '@/lib/scoring/bigfive';
 import {
+  assessmentAgeText,
+  assessmentMoment,
   buildClosingContent,
   bigFiveBars,
   CATATAN_KETERBATASAN,
@@ -275,6 +277,28 @@ describe('report v3 view model', () => {
     expect(JSON.stringify(fields)).not.toContain('KURIKULUM-SENTINEL');
     expect(JSON.stringify(fields)).not.toContain('SESI-UJIAN-SENTINEL');
     expect(fields.Status).toBe('Selesai');
-    expect(fields['Mulai ujian']).toContain('08:00 WIB');
+    expect(fields['Mulai ujian']).toBeUndefined();
+    expect(fields['Selesai ujian']).toBeUndefined();
+    expect(fields.Usia).toBe('-');
+    expect(fields['Tanggal Asesmen']).toBe('16 Oktober 2026');
+    expect(JSON.stringify(fields).toLowerCase()).not.toContain('ujian');
+  });
+
+  it('shows age in years at the assessment date and waits for a later birthday', () => {
+    const assessed = {
+      started_at: '2026-01-02T01:00:00.000Z',
+      completed_at: '2026-10-16T01:42:00.000Z',
+    };
+    expect(formatReportDate(assessmentMoment(assessed))).toBe('16 Oktober 2026');
+    expect(formatReportDate(assessmentMoment({ started_at: '2026-01-02T01:00:00.000Z' }))).toBe('2 Januari 2026');
+    expect(assessmentAgeText({ ...assessed, date_of_birth: '2000-12-20' })).toBe('25 tahun');
+    expect(assessmentAgeText({ ...assessed, date_of_birth: '2000-10-16' })).toBe('26 tahun');
+    expect(assessmentAgeText({ ...assessed, date_of_birth: '2000-10-15' })).toBe('26 tahun');
+    expect(assessmentAgeText({ date_of_birth: '2000-02-29', completed_at: '2026-02-28T02:00:00.000Z' })).toBe('25 tahun');
+    expect(assessmentAgeText({ date_of_birth: '2000-02-29', completed_at: '2026-03-01T02:00:00.000Z' })).toBe('26 tahun');
+    expect(assessmentAgeText({ date_of_birth: '1999-02-28', completed_at: '2026-02-28T02:00:00.000Z' })).toBe('27 tahun');
+    expect(assessmentAgeText({ ...assessed, date_of_birth: null })).toBe('-');
+    expect(assessmentAgeText({ date_of_birth: '2000-01-01' })).toBe('-');
+    expect(assessmentAgeText({ date_of_birth: '2026-12-20', completed_at: '2026-10-16T01:42:00.000Z' })).toBe('-');
   });
 });

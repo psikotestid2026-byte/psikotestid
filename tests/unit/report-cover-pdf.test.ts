@@ -41,6 +41,7 @@ const baseParticipant = {
   email: 'sari@example.com',
   phone_number: '081234567890',
   position: 'Supervisor Operasional',
+  date_of_birth: '1996-12-20',
   company_name: 'PT Contoh',
   curriculum_name: 'KURIKULUM-SENTINEL',
   campaign_title: 'SESI-UJIAN-SENTINEL',
@@ -75,6 +76,15 @@ describe('participant report candidate block', () => {
     expect(text).toContain('081234567890');
     expect(text).toContain('POSISI (LEVEL POSISI)');
     expect(text).toContain('Supervisor Operasional');
+    expect(text).toContain('USIA');
+    expect(text).toMatch(/29\s+tahun/);
+    expect(text).toContain('TANGGAL ASESMEN');
+    expect(text).toMatch(/16\s+Oktober 2026/);
+    expect(text.toUpperCase()).toContain('ASESMEN PSIKOLOGI');
+    expect(text).not.toContain('1996');
+    expect(text).not.toContain('Desember');
+    expect(text.toLowerCase()).not.toMatch(/psikotes|psikotest/);
+    expect(text.toLowerCase()).not.toMatch(/ujian/);
     expect(text).not.toContain('Kurikulum');
     expect(text).not.toContain('KURIKULUM');
     expect(text).not.toContain('KURIKULUM-SENTINEL');

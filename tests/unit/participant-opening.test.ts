@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BIRTH_DATE_AGE_MESSAGE,
+  BIRTH_DATE_FUTURE_MESSAGE,
+  BIRTH_DATE_INVALID_MESSAGE,
   PHONE_REQUIRED_MESSAGE,
   POSITION_MAX_LENGTH,
   POSITION_REQUIRED_MESSAGE,
+  birthDateInputValue,
+  isValidParticipantBirthDate,
   isValidParticipantPhone,
   isValidParticipantPosition,
   normalizeParticipantPhone,
@@ -12,6 +17,9 @@ import {
   redirectForMissingOpening,
   resolveOpeningProfile,
 } from '@/lib/participantOpening';
+
+const NOW = new Date('2026-12-01T00:00:00.000Z');
+const VALID_BIRTH = '1990-05-15';
 
 describe('participant phone validation', () => {
   it.each([
@@ -70,50 +78,109 @@ describe('participant position validation', () => {
   });
 });
 
+describe('participant birth date validation', () => {
+  it('accepts a real date whose age is between 10 and 100', () => {
+    expect(isValidParticipantBirthDate('1990-05-15', NOW)).toBe(true);
+    expect(isValidParticipantBirthDate('2016-12-01', NOW)).toBe(true);
+    expect(isValidParticipantBirthDate('1926-12-01', NOW)).toBe(true);
+    expect(isValidParticipantBirthDate('1925-12-02', NOW)).toBe(true);
+    expect(birthDateInputValue('1992-08-19T17:00:00.000Z')).toBe('1992-08-20');
+  });
+
+  it('rejects an empty, impossible, future, or out-of-range date', () => {
+    expect(isValidParticipantBirthDate('', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('abc', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('2026-02-31', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('2026-13-01', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('2026-12-02', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('2016-12-02', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('1925-12-01', NOW)).toBe(false);
+    expect(isValidParticipantBirthDate('2026-12-01', NOW)).toBe(false);
+  });
+});
+
 describe('opening profile resolution', () => {
-  it('keeps a stored phone and position instead of overwriting them', () => {
+  it('keeps a stored phone, position, and birth date instead of overwriting them', () => {
     const resolved = resolveOpeningProfile(
-      { phone_number: '0812-3456-7890', position: 'Analis SDM' },
-      { phone: '+628000000000', position: 'Posisi Baru' }
+      { phone_number: '0812-3456-7890', position: 'Analis SDM', date_of_birth: '1992-08-19T17:00:00.000Z' },
+      { phone: '+628000000000', position: 'Posisi Baru', birthDate: '2001-01-01' },
+      NOW
     );
-    expect(resolved).toEqual({ ok: true, phone: '0812-3456-7890', position: 'Analis SDM' });
+    expect(resolved).toEqual({
+      ok: true,
+      phone: '0812-3456-7890',
+      position: 'Analis SDM',
+      birthDate: '1992-08-20',
+    });
   });
 
   it('fills only the missing field and normalizes the new answer', () => {
     const resolved = resolveOpeningProfile(
-      { phone_number: '081234567890', position: '' },
-      { phone: '000', position: '  Supervisor   Operasional ' }
+      { phone_number: '081234567890', position: '', date_of_birth: null },
+      { phone: '000', position: '  Supervisor   Operasional ', birthDate: '1990-05-15' },
+      NOW
     );
     expect(resolved).toEqual({
       ok: true,
       phone: '081234567890',
       position: 'Supervisor Operasional',
+      birthDate: '1990-05-15',
     });
   });
 
-  it('rejects an invalid new phone or a blank position', () => {
-    expect(resolveOpeningProfile({}, { phone: '123', position: 'Staf' })).toEqual({
+  it('rejects an invalid new phone, a blank position, or a birth date outside 10 to 100 years', () => {
+    expect(resolveOpeningProfile({}, { phone: '123', position: 'Staf', birthDate: VALID_BIRTH }, NOW)).toEqual({
       ok: false,
       error: PHONE_REQUIRED_MESSAGE,
     });
-    expect(resolveOpeningProfile({}, { phone: '081234567890', position: '-' })).toEqual({
+    expect(resolveOpeningProfile({}, { phone: '081234567890', position: '-', birthDate: VALID_BIRTH }, NOW)).toEqual({
       ok: false,
       error: POSITION_REQUIRED_MESSAGE,
+    });
+    expect(resolveOpeningProfile({}, { phone: '081234567890', position: 'Staf', birthDate: '' }, NOW)).toEqual({
+      ok: false,
+      error: BIRTH_DATE_INVALID_MESSAGE,
+    });
+    expect(resolveOpeningProfile({}, { phone: '081234567890', position: 'Staf', birthDate: '2026-02-31' }, NOW)).toEqual({
+      ok: false,
+      error: BIRTH_DATE_INVALID_MESSAGE,
+    });
+    expect(resolveOpeningProfile({}, { phone: '081234567890', position: 'Staf', birthDate: '2026-12-02' }, NOW)).toEqual({
+      ok: false,
+      error: BIRTH_DATE_FUTURE_MESSAGE,
+    });
+    expect(resolveOpeningProfile({}, { phone: '081234567890', position: 'Staf', birthDate: '2016-12-02' }, NOW)).toEqual({
+      ok: false,
+      error: BIRTH_DATE_AGE_MESSAGE,
+    });
+    expect(resolveOpeningProfile({}, { phone: '081234567890', position: 'Staf', birthDate: '1925-12-01' }, NOW)).toEqual({
+      ok: false,
+      error: BIRTH_DATE_AGE_MESSAGE,
     });
   });
 
   it('asks again only for fields that are missing or invalid', () => {
-    expect(openingNeedsAnswers({ phone_number: '081234567890', position: 'Staf' })).toBe(false);
-    expect(openingNeedsAnswers({ phone_number: '081234567890', position: null })).toBe(true);
-    expect(openingNeedsAnswers({ phone_number: 'abc', position: 'Staf' })).toBe(true);
+    expect(openingNeedsAnswers({ phone_number: '081234567890', position: 'Staf', date_of_birth: VALID_BIRTH }, NOW)).toBe(
+      false
+    );
+    expect(openingNeedsAnswers({ phone_number: '081234567890', position: null, date_of_birth: VALID_BIRTH }, NOW)).toBe(
+      true
+    );
+    expect(openingNeedsAnswers({ phone_number: 'abc', position: 'Staf', date_of_birth: VALID_BIRTH }, NOW)).toBe(true);
+    expect(openingNeedsAnswers({ phone_number: '081234567890', position: 'Staf', date_of_birth: null }, NOW)).toBe(true);
     expect(
-      openingFormErrors({
-        phone: '081234567890',
-        position: '',
-        phoneLocked: true,
-        positionLocked: false,
-      })
-    ).toEqual({ position: POSITION_REQUIRED_MESSAGE });
+      openingFormErrors(
+        {
+          phone: '081234567890',
+          position: '',
+          birthDate: '',
+          phoneLocked: true,
+          positionLocked: false,
+          birthDateLocked: false,
+        },
+        NOW
+      )
+    ).toEqual({ position: POSITION_REQUIRED_MESSAGE, birthDate: BIRTH_DATE_INVALID_MESSAGE });
   });
 });
 
@@ -125,11 +192,12 @@ describe('opening flow decisions', () => {
         hasParticipant: false,
         phone_number: '',
         position: '',
+        date_of_birth: '',
       })
     ).toBe('biodata');
   });
 
-  it('skips the bundle form when both answers are already stored', () => {
+  it('skips the bundle form when phone, position, and birth date are already stored', () => {
     expect(
       planWelcomeNext({
         isBundle: true,
@@ -137,6 +205,7 @@ describe('opening flow decisions', () => {
         status: 'RUNNING',
         phone_number: '+6281234567890',
         position: 'Manajer Operasi',
+        date_of_birth: VALID_BIRTH,
       })
     ).toBe('start_bundle');
   });
@@ -149,6 +218,17 @@ describe('opening flow decisions', () => {
         status: 'RUNNING',
         phone_number: '',
         position: 'Manajer Operasi',
+        date_of_birth: VALID_BIRTH,
+      })
+    ).toBe('opening');
+    expect(
+      planWelcomeNext({
+        isBundle: true,
+        hasParticipant: true,
+        status: 'RUNNING',
+        phone_number: '081234567890',
+        position: 'Manajer Operasi',
+        date_of_birth: null,
       })
     ).toBe('opening');
   });
@@ -193,6 +273,18 @@ describe('opening flow decisions', () => {
         hasParticipant: true,
         phone_number: '081234567890',
         position: '',
+        date_of_birth: VALID_BIRTH,
+      })
+    ).toEqual({ stage: 'opening', resumeStage: 'questions' });
+    expect(
+      redirectForMissingOpening({
+        status: 'RUNNING',
+        stage: 'questions',
+        isBundle: true,
+        hasParticipant: true,
+        phone_number: '081234567890',
+        position: 'Staf',
+        date_of_birth: '',
       })
     ).toEqual({ stage: 'opening', resumeStage: 'questions' });
     expect(
@@ -203,6 +295,7 @@ describe('opening flow decisions', () => {
         hasParticipant: true,
         phone_number: '',
         position: '',
+        date_of_birth: VALID_BIRTH,
       })
     ).toEqual({ stage: 'biodata', resumeStage: 'instruction' });
     expect(

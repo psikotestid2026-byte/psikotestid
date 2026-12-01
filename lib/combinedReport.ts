@@ -332,7 +332,7 @@ export function participantPdfFileName(fullName: string | null | undefined, part
     .slice(0, 80);
   const safe = slug || 'Kandidat';
   const id = Number.isFinite(participantId) ? Math.trunc(participantId) : 0;
-  return `Laporan-Psikotes-${safe}-${id}.pdf`;
+  return `Laporan-Asesmen-Psikologi-${safe}-${id}.pdf`;
 }
 
 export function bulkZipFileName(

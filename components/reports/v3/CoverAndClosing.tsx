@@ -48,7 +48,7 @@ export function CoverBlock({ participant }: { participant: Record<string, any> }
   return (
     <SectionBlock
       accent={COVER}
-      kicker="Laporan Hasil Asesmen Psikotes"
+      kicker="Laporan Hasil Asesmen Psikologi"
       title={String(participant?.full_name || 'Kandidat')}
       subtitle="Laporan lengkap evaluasi talenta"
       lead={
