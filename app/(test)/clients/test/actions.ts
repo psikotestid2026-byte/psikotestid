@@ -5,13 +5,15 @@ import { requireSession } from '@/lib/authGuards';
 import { getAssessmentSecret, mintAssessmentToken, verifyAssessmentToken } from '@/lib/assessmentToken';
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { msdtTestIdToSkip } from '@/lib/requiredTests';
+import { openingNeedsAnswers, resolveOpeningProfile } from '@/lib/participantOpening';
 
 export async function submitBiodata(
   campaignId: number,
   fullName: string,
   email: string,
   phoneNumber?: string,
-  nik?: string
+  nik?: string,
+  position?: string
 ) {
   const cleanEmail = email.trim().toLowerCase();
 
@@ -37,7 +39,7 @@ export async function submitBiodata(
 
   // 2. Check if candidate with this email has already registered for this campaign
   const existingRows = await sql`
-    SELECT id, status FROM participants
+    SELECT id, status, phone_number, position FROM participants
     WHERE campaign_id = ${campaignId} AND LOWER(email) = ${cleanEmail}
     LIMIT 1
   `;
@@ -47,11 +49,14 @@ export async function submitBiodata(
     if (existing.status === 'COMPLETED') {
       return { success: false, error: 'ALREADY_COMPLETED' };
     }
-    // Candidate already registered: update contact details if provided, return existing ID (No quota deduction)
+    const opening = resolveOpeningProfile(existing, { phone: phoneNumber, position });
+    if (!opening.ok) return { success: false, error: opening.error };
+    // Candidate already registered: fill only missing opening answers. No quota deduction.
     await sql`
-      UPDATE participants 
-      SET full_name = ${fullName}, 
-          phone_number = COALESCE(${phoneNumber || null}, phone_number),
+      UPDATE participants
+      SET full_name = ${fullName},
+          phone_number = ${opening.phone},
+          position = ${opening.position},
           nik = COALESCE(${nik || null}, nik),
           started_at = COALESCE(started_at, NOW())
       WHERE id = ${existing.id}
@@ -59,6 +64,8 @@ export async function submitBiodata(
     return {
       success: true,
       participantId: existing.id,
+      phone: opening.phone,
+      position: opening.position,
       assessmentToken: mintForParticipant(Number(existing.id), Number(campaignId), cleanEmail, fullName),
     };
   }
@@ -70,6 +77,9 @@ export async function submitBiodata(
   if (regType === 'PRE_REGISTERED') {
     return { success: false, error: 'NOT_PRE_REGISTERED' };
   }
+
+  const opening = resolveOpeningProfile({}, { phone: phoneNumber, position });
+  if (!opening.ok) return { success: false, error: opening.error };
 
   // 4. OPEN_LINK Campaign: Perform Atomic Quota Check & Reservation
   const customerId = campaign.customer_id;
@@ -141,14 +151,21 @@ export async function submitBiodata(
 
   // 5. Insert new participant record with registration_source = 'OPEN_LINK'
   const result = await sql`
-    INSERT INTO participants (campaign_id, full_name, email, phone_number, nik, registration_source, status, started_at)
-    VALUES (${campaignId}, ${fullName}, ${cleanEmail}, ${phoneNumber || null}, ${nik || null}, 'OPEN_LINK', 'RUNNING', NOW())
+    INSERT INTO participants (
+      campaign_id, full_name, email, phone_number, position, nik, registration_source, status, started_at
+    )
+    VALUES (
+      ${campaignId}, ${fullName}, ${cleanEmail}, ${opening.phone}, ${opening.position}, ${nik || null},
+      'OPEN_LINK', 'RUNNING', NOW()
+    )
     RETURNING id
   `;
 
   return {
     success: true,
     participantId: result[0].id,
+    phone: opening.phone,
+    position: opening.position,
     assessmentToken: mintForParticipant(Number(result[0].id), Number(campaignId), cleanEmail, fullName),
   };
 }
@@ -242,39 +259,97 @@ export async function markTestCompleted(participantId: number) {
 }
 
 /**
- * Mandatory-bundle participants are pre-registered by HR, so there is no biodata step.
- * Marks the session as started (idempotent) and confirms the caller owns the participant.
+ * Saves posisi and nomor telepon for a pre-registered participant.
+ * A value that is already stored is left unchanged. Completed participants are not updated.
+ */
+export async function saveOpeningProfile(
+  participantId: number,
+  phoneNumber: string,
+  position: string,
+  assessmentToken?: string
+) {
+  try {
+    const owned = await loadOwnedParticipant(participantId, assessmentToken);
+    if (owned.status === 'COMPLETED') {
+      return { success: true as const, alreadyCompleted: true, phone: owned.phone_number || '', position: owned.position || '' };
+    }
+    const opening = resolveOpeningProfile(owned, { phone: phoneNumber, position });
+    if (!opening.ok) return { success: false as const, alreadyCompleted: false, error: opening.error };
+
+    const updated = await sql`
+      UPDATE participants
+      SET phone_number = ${opening.phone},
+          position = ${opening.position}
+      WHERE id = ${participantId}
+        AND status <> 'COMPLETED'
+      RETURNING id
+    `;
+    if (!updated.length) {
+      return { success: true as const, alreadyCompleted: true, phone: opening.phone, position: opening.position };
+    }
+    return { success: true as const, alreadyCompleted: false, phone: opening.phone, position: opening.position };
+  } catch (err) {
+    if (err instanceof Error && err.message === 'Unauthorized') throw err;
+    console.error('saveOpeningProfile error:', err);
+    return { success: false as const, alreadyCompleted: false, error: 'Gagal menyimpan data. Silakan coba lagi.' };
+  }
+}
+
+/**
+ * Marks a mandatory-bundle session as started once posisi and nomor telepon are present.
+ * Completed participants are not updated and are not asked for missing opening answers.
  */
 export async function startBundleSession(participantId: number, assessmentToken?: string) {
+  const owned = await loadOwnedParticipant(participantId, assessmentToken);
+  if (owned.status === 'COMPLETED') {
+    return { success: true as const, alreadyCompleted: true };
+  }
+  if (openingNeedsAnswers(owned)) {
+    return {
+      success: false as const,
+      alreadyCompleted: false,
+      code: 'OPENING_REQUIRED' as const,
+      error: 'Lengkapi posisi dan nomor telepon sebelum memulai tes.',
+    };
+  }
+
+  await sql`
+    UPDATE participants
+    SET started_at = COALESCE(started_at, NOW())
+    WHERE id = ${participantId}
+  `;
+  return { success: true as const, alreadyCompleted: false };
+}
+
+async function loadOwnedParticipant(participantId: number, assessmentToken?: string) {
   const verified = assessmentToken
     ? verifyAssessmentToken(assessmentToken, safeAssessmentSecret())
     : null;
   if (assessmentToken) {
     if (!verified || verified.pid !== Number(participantId)) throw new Error('Unauthorized');
     const rows = await sql`
-      UPDATE participants
-      SET started_at = COALESCE(started_at, NOW())
+      SELECT id, status, phone_number, position
+      FROM participants
       WHERE id = ${participantId}
         AND campaign_id = ${verified.cid}
         AND LOWER(email) = ${verified.email}
-      RETURNING id, status
+      LIMIT 1
     `;
     if (!rows.length) throw new Error('Unauthorized');
-    return { success: true, alreadyCompleted: rows[0].status === 'COMPLETED' };
+    return rows[0];
   }
 
   const auth = await requireSession();
   if (!auth.ok) throw new Error('Unauthorized');
 
   const rows = await sql`
-    UPDATE participants
-    SET started_at = COALESCE(started_at, NOW())
+    SELECT id, status, phone_number, position
+    FROM participants
     WHERE id = ${participantId} AND LOWER(email) = ${auth.email}
-    RETURNING id, status
+    LIMIT 1
   `;
   if (!rows.length) throw new Error('Unauthorized');
-
-  return { success: true, alreadyCompleted: rows[0].status === 'COMPLETED' };
+  return rows[0];
 }
 
 function safeAssessmentSecret(): string {

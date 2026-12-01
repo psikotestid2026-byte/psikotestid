@@ -259,7 +259,8 @@ describe('report v3 view model', () => {
         email: 'sari@example.com',
         phone_number: '081234567890',
         company_name: 'PT Contoh',
-        campaign_title: 'Rekrutmen',
+        curriculum_name: 'KURIKULUM-SENTINEL',
+        campaign_title: 'SESI-UJIAN-SENTINEL',
         status: 'COMPLETED',
         started_at: '2026-10-16T01:00:00.000Z',
         completed_at: '2026-10-16T01:42:00.000Z',
@@ -269,7 +270,10 @@ describe('report v3 view model', () => {
     expect(fields['Email kandidat']).toBe('sari@example.com');
     expect(fields['No. telepon']).toBe('081234567890');
     expect(fields['Posisi (level posisi)']).toBe('-');
-    expect(fields['Kurikulum']).toBe('-');
+    expect(fields['Kurikulum']).toBeUndefined();
+    expect(fields['Sesi ujian']).toBeUndefined();
+    expect(JSON.stringify(fields)).not.toContain('KURIKULUM-SENTINEL');
+    expect(JSON.stringify(fields)).not.toContain('SESI-UJIAN-SENTINEL');
     expect(fields.Status).toBe('Selesai');
     expect(fields['Mulai ujian']).toContain('08:00 WIB');
   });
