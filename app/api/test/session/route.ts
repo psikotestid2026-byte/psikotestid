@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     }
 
     const rows = await sql`
-      SELECT id, full_name, email, status, phone_number, nik, reset_count, campaign_id
+      SELECT id, full_name, email, status, phone_number, position, nik, reset_count, campaign_id
       FROM participants
       WHERE id = ${payload.pid} AND campaign_id = ${payload.cid}
       LIMIT 1
@@ -45,6 +45,7 @@ export async function GET(req: Request) {
           email: participant.email,
           status: participant.status,
           phone_number: participant.phone_number,
+          position: participant.position,
           nik: participant.nik,
           reset_count: Number(participant.reset_count || 0),
           campaign_id: Number(participant.campaign_id),
