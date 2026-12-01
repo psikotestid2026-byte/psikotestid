@@ -466,7 +466,7 @@ export function UniversalPdfDocument({
   const jobFit = isBundle && !hideRecommendation ? buildJobFitReportData(participant) : null;
 
   return (
-    <Document>
+    <Document title={`Laporan Hasil Asesmen Psikologi - ${participant?.full_name || 'Kandidat'}`}>
       <FlowPage identity={jobFit ? <IdentityStrip data={jobFit} /> : undefined}>
         <CoverBlock participant={participant} />
         {ordered.map((r, idx) => {

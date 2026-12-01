@@ -31,6 +31,8 @@ import {
 import { submitBiodata, startBundleSession, saveOpeningProfile } from '../actions';
 import {
   isInTestStage,
+  birthDateInputValue,
+  isValidParticipantBirthDate,
   isValidParticipantPhone,
   isValidParticipantPosition,
   openingNeedsAnswers,
@@ -69,8 +71,10 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
   const [email, setEmail] = useState(initialEmail);
   const [phoneNumber, setPhoneNumber] = useState(existingParticipant?.phone_number || '');
   const [position, setPosition] = useState(existingParticipant?.position || '');
+  const [dateOfBirth, setDateOfBirth] = useState(birthDateInputValue(existingParticipant?.date_of_birth));
   const [storedPhone, setStoredPhone] = useState(existingParticipant?.phone_number || '');
   const [storedPosition, setStoredPosition] = useState(existingParticipant?.position || '');
+  const [storedBirthDate, setStoredBirthDate] = useState(existingParticipant?.date_of_birth || '');
   const [nik, setNik] = useState(existingParticipant?.nik || '');
   const [resetCount, setResetCount] = useState(Number(existingParticipant?.reset_count ?? 0));
   const [boundReady, setBoundReady] = useState(false);
@@ -185,8 +189,10 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setEmail(owned.email || decision.email);
         setPhoneNumber(owned.phone_number || '');
         setPosition(owned.position || '');
+        setDateOfBirth(birthDateInputValue(owned.date_of_birth));
         setStoredPhone(owned.phone_number || '');
         setStoredPosition(owned.position || '');
+        setStoredBirthDate(owned.date_of_birth || '');
         setNik(owned.nik || '');
         setResetCount(Number(owned.reset_count || 0));
         setCompletedTestIds(Array.isArray(data.completedTestIds) ? data.completedTestIds.map(Number) : []);
@@ -401,6 +407,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           hasParticipant: Boolean(participantId),
           phone_number: storedPhone,
           position: storedPosition,
+          date_of_birth: storedBirthDate,
         })
       : null;
   const stageForUi =
@@ -483,18 +490,20 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     );
   }
 
-  const continueAfterProfile = (phone: string, pos: string) => {
+  const continueAfterProfile = (phone: string, pos: string, birth: string) => {
     setPhoneNumber(phone);
     setPosition(pos);
+    setDateOfBirth(birthDateInputValue(birth));
     setStoredPhone(phone);
     setStoredPosition(pos);
+    setStoredBirthDate(birth);
     if (!isInTestStage(stage)) setStage('instruction');
   };
 
   const handleBiodataSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await submitBiodata(campaign.id, userName, email, phoneNumber, nik, position);
+      const res = await submitBiodata(campaign.id, userName, email, phoneNumber, nik, position, dateOfBirth);
       if (!res.success) {
         if (res.error === 'ALREADY_COMPLETED') {
           setStage('already_completed');
@@ -516,7 +525,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       } else {
         boundParticipantRef.current = nextId;
       }
-      continueAfterProfile(res.phone || phoneNumber, res.position || position);
+      continueAfterProfile(res.phone || phoneNumber, res.position || position, res.birthDate || dateOfBirth);
     } catch (err: any) {
       toast.error('Gagal mendaftar: ' + err.message);
     }
@@ -527,7 +536,13 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     if (!participantId || isStarting) return;
     setIsStarting(true);
     try {
-      const saved = await saveOpeningProfile(participantId, phoneNumber, position, tokenRef.current || undefined);
+      const saved = await saveOpeningProfile(
+        participantId,
+        phoneNumber,
+        position,
+        dateOfBirth,
+        tokenRef.current || undefined
+      );
       if (!saved.success) {
         toast.error(saved.error || 'Gagal menyimpan data.');
         return;
@@ -546,7 +561,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setStage('already_completed');
         return;
       }
-      continueAfterProfile(saved.phone, saved.position);
+      continueAfterProfile(saved.phone, saved.position, saved.birthDate);
     } catch (err: any) {
       toast.error('Gagal menyimpan data: ' + (err?.message || 'Terjadi kesalahan'));
     } finally {
@@ -560,7 +575,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       setStage('already_completed');
       return;
     }
-    if (openingNeedsAnswers({ phone_number: storedPhone, position: storedPosition })) {
+    if (openingNeedsAnswers({ phone_number: storedPhone, position: storedPosition, date_of_birth: storedBirthDate })) {
       setStage('opening');
       return;
     }
@@ -855,6 +870,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
                 status: existingParticipant?.status,
                 phone_number: storedPhone,
                 position: storedPosition,
+                date_of_birth: storedBirthDate,
               });
               if (next === 'already_completed') {
                 setStage('already_completed');
@@ -886,6 +902,8 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             setPhoneNumber={setPhoneNumber}
             position={position}
             setPosition={setPosition}
+            dateOfBirth={dateOfBirth}
+            setDateOfBirth={setDateOfBirth}
             nik={nik}
             setNik={setNik}
             onSubmit={stageForUi === 'opening' ? handleOpeningSubmit : handleBiodataSubmit}
@@ -894,6 +912,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             showIdentity={stageForUi === 'biodata'}
             phoneLocked={isValidParticipantPhone(storedPhone)}
             positionLocked={isValidParticipantPosition(storedPosition)}
+            birthDateLocked={isValidParticipantBirthDate(storedBirthDate)}
             submitLabel={
               stageForUi === 'opening'
                 ? isInTestStage(stage)

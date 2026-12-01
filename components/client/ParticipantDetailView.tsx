@@ -423,7 +423,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
         <div className="border-b border-slate-100 pb-3">
           <h3 className="font-display font-bold text-base text-slate-900 flex items-center gap-2">
-            <BrainCircuit className="w-5 h-5 text-indigo-600" /> Detail Laporan Hasil Analisis Asesmen Psikotes
+            <BrainCircuit className="w-5 h-5 text-indigo-600" /> Detail Laporan Hasil Analisis Asesmen Psikologi
           </h3>
         </div>
 
@@ -619,7 +619,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
             <BrainCircuit className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <h3 className="font-bold text-slate-800 text-base">Belum Ada Hasil Tes DISC/Utama</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              Kandidat ini belum menyelesaikan tes psikotes atau sedang mengerjakan.
+              Kandidat ini belum menyelesaikan asesmen psikologi atau sedang mengerjakan.
             </p>
           </div>
         ) : null}
