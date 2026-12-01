@@ -109,8 +109,8 @@ describe('combined participant report helpers', () => {
   });
 
   it('builds stable file names and query strings', () => {
-    expect(participantPdfFileName('Budi/Santoso', 15)).toBe('Laporan-Psikotes-BudiSantoso-15.pdf');
-    expect(participantPdfFileName('  ', 2)).toBe('Laporan-Psikotes-Kandidat-2.pdf');
+    expect(participantPdfFileName('Budi/Santoso', 15)).toBe('Laporan-Asesmen-Psikologi-BudiSantoso-15.pdf');
+    expect(participantPdfFileName('  ', 2)).toBe('Laporan-Asesmen-Psikologi-Kandidat-2.pdf');
     expect(bulkZipFileName('PT Maju', 'Batch A', '2026-10-16')).toBe(
       'Laporan-Peserta-PT_Maju-Batch_A-2026-10-16.zip'
     );

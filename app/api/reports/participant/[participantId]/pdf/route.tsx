@@ -77,7 +77,7 @@ export async function GET(
     return new Response(pdfStream as any, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="Laporan-Psikotes-${safeName}.pdf"`,
+        'Content-Disposition': `inline; filename="Laporan-Asesmen-Psikologi-${safeName}.pdf"`,
       },
     });
   } catch (error: any) {

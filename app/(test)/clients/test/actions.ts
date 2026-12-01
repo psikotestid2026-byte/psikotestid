@@ -13,7 +13,8 @@ export async function submitBiodata(
   email: string,
   phoneNumber?: string,
   nik?: string,
-  position?: string
+  position?: string,
+  dateOfBirth?: string
 ) {
   const cleanEmail = email.trim().toLowerCase();
 
@@ -39,7 +40,7 @@ export async function submitBiodata(
 
   // 2. Check if candidate with this email has already registered for this campaign
   const existingRows = await sql`
-    SELECT id, status, phone_number, position FROM participants
+    SELECT id, status, phone_number, position, date_of_birth FROM participants
     WHERE campaign_id = ${campaignId} AND LOWER(email) = ${cleanEmail}
     LIMIT 1
   `;
@@ -49,7 +50,7 @@ export async function submitBiodata(
     if (existing.status === 'COMPLETED') {
       return { success: false, error: 'ALREADY_COMPLETED' };
     }
-    const opening = resolveOpeningProfile(existing, { phone: phoneNumber, position });
+    const opening = resolveOpeningProfile(existing, { phone: phoneNumber, position, birthDate: dateOfBirth });
     if (!opening.ok) return { success: false, error: opening.error };
     // Candidate already registered: fill only missing opening answers. No quota deduction.
     await sql`
@@ -57,6 +58,7 @@ export async function submitBiodata(
       SET full_name = ${fullName},
           phone_number = ${opening.phone},
           position = ${opening.position},
+          date_of_birth = ${opening.birthDate}::date,
           nik = COALESCE(${nik || null}, nik),
           started_at = COALESCE(started_at, NOW())
       WHERE id = ${existing.id}
@@ -66,6 +68,7 @@ export async function submitBiodata(
       participantId: existing.id,
       phone: opening.phone,
       position: opening.position,
+      birthDate: opening.birthDate,
       assessmentToken: mintForParticipant(Number(existing.id), Number(campaignId), cleanEmail, fullName),
     };
   }
@@ -78,7 +81,7 @@ export async function submitBiodata(
     return { success: false, error: 'NOT_PRE_REGISTERED' };
   }
 
-  const opening = resolveOpeningProfile({}, { phone: phoneNumber, position });
+  const opening = resolveOpeningProfile({}, { phone: phoneNumber, position, birthDate: dateOfBirth });
   if (!opening.ok) return { success: false, error: opening.error };
 
   // 4. OPEN_LINK Campaign: Perform Atomic Quota Check & Reservation
@@ -152,10 +155,10 @@ export async function submitBiodata(
   // 5. Insert new participant record with registration_source = 'OPEN_LINK'
   const result = await sql`
     INSERT INTO participants (
-      campaign_id, full_name, email, phone_number, position, nik, registration_source, status, started_at
+      campaign_id, full_name, email, phone_number, position, date_of_birth, nik, registration_source, status, started_at
     )
     VALUES (
-      ${campaignId}, ${fullName}, ${cleanEmail}, ${opening.phone}, ${opening.position}, ${nik || null},
+      ${campaignId}, ${fullName}, ${cleanEmail}, ${opening.phone}, ${opening.position}, ${opening.birthDate}::date, ${nik || null},
       'OPEN_LINK', 'RUNNING', NOW()
     )
     RETURNING id
@@ -166,6 +169,7 @@ export async function submitBiodata(
     participantId: result[0].id,
     phone: opening.phone,
     position: opening.position,
+    birthDate: opening.birthDate,
     assessmentToken: mintForParticipant(Number(result[0].id), Number(campaignId), cleanEmail, fullName),
   };
 }
@@ -259,35 +263,55 @@ export async function markTestCompleted(participantId: number) {
 }
 
 /**
- * Saves posisi and nomor telepon for a pre-registered participant.
+ * Saves posisi, nomor telepon, and tanggal lahir for a pre-registered participant.
  * A value that is already stored is left unchanged. Completed participants are not updated.
  */
 export async function saveOpeningProfile(
   participantId: number,
   phoneNumber: string,
   position: string,
+  dateOfBirth: string,
   assessmentToken?: string
 ) {
   try {
     const owned = await loadOwnedParticipant(participantId, assessmentToken);
     if (owned.status === 'COMPLETED') {
-      return { success: true as const, alreadyCompleted: true, phone: owned.phone_number || '', position: owned.position || '' };
+      return {
+        success: true as const,
+        alreadyCompleted: true,
+        phone: owned.phone_number || '',
+        position: owned.position || '',
+        birthDate: owned.date_of_birth || '',
+      };
     }
-    const opening = resolveOpeningProfile(owned, { phone: phoneNumber, position });
+    const opening = resolveOpeningProfile(owned, { phone: phoneNumber, position, birthDate: dateOfBirth });
     if (!opening.ok) return { success: false as const, alreadyCompleted: false, error: opening.error };
 
     const updated = await sql`
       UPDATE participants
       SET phone_number = ${opening.phone},
-          position = ${opening.position}
+          position = ${opening.position},
+          date_of_birth = ${opening.birthDate}::date
       WHERE id = ${participantId}
         AND status <> 'COMPLETED'
       RETURNING id
     `;
     if (!updated.length) {
-      return { success: true as const, alreadyCompleted: true, phone: opening.phone, position: opening.position };
+      return {
+        success: true as const,
+        alreadyCompleted: true,
+        phone: opening.phone,
+        position: opening.position,
+        birthDate: opening.birthDate,
+      };
     }
-    return { success: true as const, alreadyCompleted: false, phone: opening.phone, position: opening.position };
+    return {
+      success: true as const,
+      alreadyCompleted: false,
+      phone: opening.phone,
+      position: opening.position,
+      birthDate: opening.birthDate,
+    };
   } catch (err) {
     if (err instanceof Error && err.message === 'Unauthorized') throw err;
     console.error('saveOpeningProfile error:', err);
@@ -296,7 +320,7 @@ export async function saveOpeningProfile(
 }
 
 /**
- * Marks a mandatory-bundle session as started once posisi and nomor telepon are present.
+ * Marks a mandatory-bundle session as started once posisi, nomor telepon, and tanggal lahir are present.
  * Completed participants are not updated and are not asked for missing opening answers.
  */
 export async function startBundleSession(participantId: number, assessmentToken?: string) {
@@ -309,7 +333,7 @@ export async function startBundleSession(participantId: number, assessmentToken?
       success: false as const,
       alreadyCompleted: false,
       code: 'OPENING_REQUIRED' as const,
-      error: 'Lengkapi posisi dan nomor telepon sebelum memulai tes.',
+      error: 'Lengkapi posisi, nomor telepon, dan tanggal lahir sebelum memulai tes.',
     };
   }
 
@@ -328,7 +352,7 @@ async function loadOwnedParticipant(participantId: number, assessmentToken?: str
   if (assessmentToken) {
     if (!verified || verified.pid !== Number(participantId)) throw new Error('Unauthorized');
     const rows = await sql`
-      SELECT id, status, phone_number, position
+      SELECT id, status, phone_number, position, date_of_birth
       FROM participants
       WHERE id = ${participantId}
         AND campaign_id = ${verified.cid}
@@ -343,7 +367,7 @@ async function loadOwnedParticipant(participantId: number, assessmentToken?: str
   if (!auth.ok) throw new Error('Unauthorized');
 
   const rows = await sql`
-    SELECT id, status, phone_number, position
+    SELECT id, status, phone_number, position, date_of_birth
     FROM participants
     WHERE id = ${participantId} AND LOWER(email) = ${auth.email}
     LIMIT 1
