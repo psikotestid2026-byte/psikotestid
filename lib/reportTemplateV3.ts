@@ -138,8 +138,6 @@ export function coverFields(participant: Record<string, unknown> | null | undefi
     { label: 'No. telepon', value: textOrDash(source.phone_number || source.masked_phone) },
     { label: 'Posisi (level posisi)', value: textOrDash(source.position || source.job_title || source.level) },
     { label: 'Instansi / perusahaan', value: textOrDash(source.company_name) },
-    { label: 'Kurikulum', value: textOrDash(source.curriculum_name || source.curriculum) },
-    { label: 'Sesi ujian', value: textOrDash(source.campaign_title) },
     { label: 'Status', value: sessionStatusLabel(source.status) },
     { label: 'Mulai ujian', value: formatIdDateTime(source.started_at) },
     { label: 'Selesai ujian', value: formatIdDateTime(source.completed_at) },

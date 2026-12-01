@@ -28,7 +28,15 @@ import {
   routeToMissingTest,
   type SubmitLock,
 } from '@/lib/assessmentAdvance';
-import { submitBiodata, startBundleSession } from '../actions';
+import { submitBiodata, startBundleSession, saveOpeningProfile } from '../actions';
+import {
+  isInTestStage,
+  isValidParticipantPhone,
+  isValidParticipantPosition,
+  openingNeedsAnswers,
+  planWelcomeNext,
+  redirectForMissingOpening,
+} from '@/lib/participantOpening';
 
 export default function AssessmentClient({ initialData }: { initialData: any }) {
   const { campaign, customer, tests, sessionUser, existingParticipant } = initialData;
@@ -60,6 +68,9 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
   const [userName, setUserName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
   const [phoneNumber, setPhoneNumber] = useState(existingParticipant?.phone_number || '');
+  const [position, setPosition] = useState(existingParticipant?.position || '');
+  const [storedPhone, setStoredPhone] = useState(existingParticipant?.phone_number || '');
+  const [storedPosition, setStoredPosition] = useState(existingParticipant?.position || '');
   const [nik, setNik] = useState(existingParticipant?.nik || '');
   const [resetCount, setResetCount] = useState(Number(existingParticipant?.reset_count ?? 0));
   const [boundReady, setBoundReady] = useState(false);
@@ -173,6 +184,9 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setUserName(owned.full_name || decision.name);
         setEmail(owned.email || decision.email);
         setPhoneNumber(owned.phone_number || '');
+        setPosition(owned.position || '');
+        setStoredPhone(owned.phone_number || '');
+        setStoredPosition(owned.position || '');
         setNik(owned.nik || '');
         setResetCount(Number(owned.reset_count || 0));
         setCompletedTestIds(Array.isArray(data.completedTestIds) ? data.completedTestIds.map(Number) : []);
@@ -378,18 +392,32 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     }
   }, [existingParticipant, boundReady]);
 
+  const openingRedirect =
+    boundReady && !sessionHalt
+      ? redirectForMissingOpening({
+          status: existingParticipant?.status,
+          stage,
+          isBundle,
+          hasParticipant: Boolean(participantId),
+          phone_number: storedPhone,
+          position: storedPosition,
+        })
+      : null;
+  const stageForUi =
+    existingParticipant?.status === 'COMPLETED' ? 'already_completed' : openingRedirect?.stage ?? stage;
+
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
-    if (!haltedRef.current && !sessionHalt && stage === 'questions' && timeLeft > 0) {
+    if (!haltedRef.current && !sessionHalt && stageForUi === 'questions' && timeLeft > 0) {
       timer = setInterval(() => {
         setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [stage, timeLeft, activeIdx, tests, sessionHalt]);
+  }, [stageForUi, timeLeft, activeIdx, tests, sessionHalt]);
 
   useEffect(() => {
-    if (stage !== 'questions' || timeLeft > 0) {
+    if (stageForUi !== 'questions' || timeLeft > 0) {
       timeUpHandledRef.current = false;
       return;
     }
@@ -409,7 +437,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       return;
     }
     toast.warning('Waktu alokasi pengerjaan telah selesai, namun Anda masih dapat meninjau dan menyelesaikan jawaban sebelum menekan tombol Selesai.');
-  }, [stage, timeLeft, activeIdx, tests, sessionHalt]);
+  }, [stageForUi, timeLeft, activeIdx, tests, sessionHalt]);
 
   if (!campaign || tests.length === 0) {
     return (
@@ -455,10 +483,18 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     );
   }
 
+  const continueAfterProfile = (phone: string, pos: string) => {
+    setPhoneNumber(phone);
+    setPosition(pos);
+    setStoredPhone(phone);
+    setStoredPosition(pos);
+    if (!isInTestStage(stage)) setStage('instruction');
+  };
+
   const handleBiodataSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await submitBiodata(campaign.id, userName, email, phoneNumber, nik);
+      const res = await submitBiodata(campaign.id, userName, email, phoneNumber, nik, position);
       if (!res.success) {
         if (res.error === 'ALREADY_COMPLETED') {
           setStage('already_completed');
@@ -466,6 +502,8 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           setStage('kuota_habis');
         } else if (res.error === 'NOT_PRE_REGISTERED') {
           setStage('not_pre_registered');
+        } else if (res.error && res.error.includes(' ')) {
+          toast.error(res.error);
         } else {
           toast.error('Gagal mendaftar: ' + (res.error || 'Terjadi kesalahan'));
         }
@@ -478,17 +516,62 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       } else {
         boundParticipantRef.current = nextId;
       }
-      setStage('instruction');
+      continueAfterProfile(res.phone || phoneNumber, res.position || position);
     } catch (err: any) {
       toast.error('Gagal mendaftar: ' + err.message);
     }
   };
 
-  const handleBundleStart = async () => {
+  const handleOpeningSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!participantId || isStarting) return;
     setIsStarting(true);
     try {
+      const saved = await saveOpeningProfile(participantId, phoneNumber, position, tokenRef.current || undefined);
+      if (!saved.success) {
+        toast.error(saved.error || 'Gagal menyimpan data.');
+        return;
+      }
+      if (saved.alreadyCompleted) {
+        setStage('already_completed');
+        return;
+      }
+      const started = await startBundleSession(participantId, tokenRef.current || undefined);
+      if (!started.success) {
+        toast.error(started.error);
+        setStage('opening');
+        return;
+      }
+      if (started.alreadyCompleted) {
+        setStage('already_completed');
+        return;
+      }
+      continueAfterProfile(saved.phone, saved.position);
+    } catch (err: any) {
+      toast.error('Gagal menyimpan data: ' + (err?.message || 'Terjadi kesalahan'));
+    } finally {
+      setIsStarting(false);
+    }
+  };
+
+  const handleBundleStart = async () => {
+    if (!participantId || isStarting) return;
+    if (existingParticipant?.status === 'COMPLETED') {
+      setStage('already_completed');
+      return;
+    }
+    if (openingNeedsAnswers({ phone_number: storedPhone, position: storedPosition })) {
+      setStage('opening');
+      return;
+    }
+    setIsStarting(true);
+    try {
       const res = await startBundleSession(participantId, tokenRef.current || undefined);
+      if (!res.success) {
+        toast.error(res.error);
+        setStage('opening');
+        return;
+      }
       if (res.alreadyCompleted) {
         setStage('already_completed');
         return;
@@ -685,7 +768,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Portal Asesmen</div>
           </div>
         </div>
-        {stage === 'questions' && (
+        {stageForUi === 'questions' && (
           <div className="flex items-center gap-2 bg-red-50 text-red-600 px-4 py-1.5 rounded-full border border-red-100 font-mono font-bold text-sm">
             <Timer className="w-4 h-4" /><span>{formatTime(timeLeft)}</span>
           </div>
@@ -717,11 +800,11 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         </div>
       </header>
 
-      {isBundle && ['instruction', 'questions', 'transition'].includes(stage) && (
+      {isBundle && ['instruction', 'questions', 'transition'].includes(stageForUi) && (
         <BundleProgress tests={tests} activeIdx={activeIdx} completedTestIds={completedTestIds} brandColor={brandColor} />
       )}
 
-      {stage === 'questions' && (
+      {stageForUi === 'questions' && (
         <div className="bg-white border-b border-slate-100 px-4 py-2 sticky top-14 z-40">
           <div className="max-w-2xl mx-auto">
             <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">
@@ -761,18 +844,39 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       )}
 
       <main className="flex-1 flex items-center justify-center p-4">
-        {stage === 'welcome' && (
+        {stageForUi === 'welcome' && (
           <WelcomeStage
             customer={customer}
             tests={tests}
-            onNext={isBundle && participantId ? handleBundleStart : () => setStage('biodata')}
+            onNext={() => {
+              const next = planWelcomeNext({
+                isBundle,
+                hasParticipant: Boolean(participantId),
+                status: existingParticipant?.status,
+                phone_number: storedPhone,
+                position: storedPosition,
+              });
+              if (next === 'already_completed') {
+                setStage('already_completed');
+                return;
+              }
+              if (next === 'opening') {
+                setStage('opening');
+                return;
+              }
+              if (next === 'start_bundle') {
+                void handleBundleStart();
+                return;
+              }
+              setStage('biodata');
+            }}
             brandColor={brandColor}
             sessionUser={sessionUser}
             ctaLabel={isBundle && participantId ? (completedTestIds.length > 0 ? 'Lanjutkan Asesmen' : 'Mulai Asesmen') : undefined}
             isStarting={isStarting}
           />
         )}
-        {stage === 'biodata' && (
+        {(stageForUi === 'biodata' || stageForUi === 'opening') && (
           <BiodataStage 
             userName={userName} 
             setUserName={setUserName} 
@@ -780,15 +884,28 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             setEmail={setEmail} 
             phoneNumber={phoneNumber}
             setPhoneNumber={setPhoneNumber}
+            position={position}
+            setPosition={setPosition}
             nik={nik}
             setNik={setNik}
-            onSubmit={handleBiodataSubmit} 
+            onSubmit={stageForUi === 'opening' ? handleOpeningSubmit : handleBiodataSubmit}
             brandColor={brandColor}
             isGoogleVerified={Boolean(sessionUser?.email)}
+            showIdentity={stageForUi === 'biodata'}
+            phoneLocked={isValidParticipantPhone(storedPhone)}
+            positionLocked={isValidParticipantPosition(storedPosition)}
+            submitLabel={
+              stageForUi === 'opening'
+                ? isInTestStage(stage)
+                  ? 'Simpan & Lanjutkan Asesmen'
+                  : 'Simpan & Mulai Asesmen'
+                : undefined
+            }
+            isSubmitting={isStarting}
           />
         )}
-        {stage === 'instruction' && <InstructionStage currentTest={currentTest} onStart={startTest} brandColor={brandColor} />}
-        {stage === 'questions' && (
+        {stageForUi === 'instruction' && <InstructionStage currentTest={currentTest} onStart={startTest} brandColor={brandColor} />}
+        {stageForUi === 'questions' && (
           <QuestionStage
             currentTest={currentTest}
             currentQ={currentQ}
@@ -800,8 +917,8 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             isSubmitting={isSaving}
           />
         )}
-        {stage === 'transition' && <TransitionStage onConfirm={confirmNextTest} brandColor={brandColor} disabled={confirmLockRef.current} />}
-        {stage === 'done' && (
+        {stageForUi === 'transition' && <TransitionStage onConfirm={confirmNextTest} brandColor={brandColor} disabled={confirmLockRef.current} />}
+        {stageForUi === 'done' && (
           <DoneStage
             userName={userName}
             customer={customer}
@@ -810,7 +927,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           />
         )}
 
-        {stage === 'kuota_habis' && (
+        {stageForUi === 'kuota_habis' && (
           <div className="flex flex-col max-w-lg w-full animate-fadeUp">
             <div className="bg-white rounded-3xl border border-red-200 p-6 sm:p-8 text-center shadow-xl space-y-5">
               <div className="w-16 h-16 rounded-3xl bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-100 shadow-sm">
@@ -882,7 +999,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           </div>
         )}
 
-        {stage === 'not_pre_registered' && (
+        {stageForUi === 'not_pre_registered' && (
           <div className="flex flex-col max-w-md w-full animate-fadeUp">
             <div className="bg-white rounded-3xl border border-amber-200 p-8 text-center shadow-xl space-y-4">
               <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-2xl font-bold">
@@ -899,7 +1016,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           </div>
         )}
 
-        {stage === 'already_completed' && (
+        {stageForUi === 'already_completed' && (
           <div className="flex flex-col max-w-lg w-full animate-fadeUp">
             <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-xl space-y-5">
               <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-2xl font-bold">
