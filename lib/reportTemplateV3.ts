@@ -133,6 +133,36 @@ function textOrDash(value: unknown): string {
   return text || '-';
 }
 
+const ID_MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+/** Calendar day of birth, without shifting a date-only value across midnight. */
+export function formatBirthDate(value: unknown): string {
+  const parsed = parseCalendarDate(value);
+  if (!parsed) return '-';
+  return `${parsed.day} ${ID_MONTHS[parsed.month - 1]} ${parsed.year}`;
+}
+
+/** The company the participant confirmed, otherwise the HR customer's company. */
+export function participantCompanyName(participant: Record<string, unknown> | null | undefined): string {
+  const source = participant || {};
+  const own = String(source.company_name ?? '').trim();
+  if (own) return own;
+  return String(source.customer_company_name ?? '').trim();
+}
+
 /** Completion time when it exists, otherwise the start time. */
 export function assessmentMoment(participant: Record<string, unknown> | null | undefined): unknown {
   const source = participant || {};
@@ -157,12 +187,15 @@ export function assessmentAgeText(participant: Record<string, unknown> | null | 
 export function coverFields(participant: Record<string, unknown> | null | undefined) {
   const source = participant || {};
   return [
-    { label: 'Email kandidat', value: textOrDash(source.email) },
-    { label: 'No. telepon', value: textOrDash(source.phone_number || source.masked_phone) },
-    { label: 'Posisi (level posisi)', value: textOrDash(source.position || source.job_title || source.level) },
-    { label: 'Instansi / perusahaan', value: textOrDash(source.company_name) },
-    { label: 'Status', value: sessionStatusLabel(source.status) },
+    { label: 'NAMA', value: textOrDash(source.full_name) },
+    { label: 'Tanggal Lahir', value: formatBirthDate(source.date_of_birth) },
     { label: 'Usia', value: assessmentAgeText(source) },
+    { label: 'Kota Domisili', value: textOrDash(source.city || source.kota) },
+    { label: 'Perusahaan', value: textOrDash(participantCompanyName(source)) },
+    { label: 'Posisi', value: textOrDash(source.position || source.job_title || source.level) },
+    { label: 'Email', value: textOrDash(source.email) },
+    { label: 'No. Telepon', value: textOrDash(source.phone_number || source.masked_phone) },
+    { label: 'Status', value: sessionStatusLabel(source.status) },
     { label: 'Tanggal Asesmen', value: formatReportDate(assessmentMoment(source)) },
   ];
 }

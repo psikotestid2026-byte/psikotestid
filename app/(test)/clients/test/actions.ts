@@ -5,7 +5,7 @@ import { requireSession } from '@/lib/authGuards';
 import { getAssessmentSecret, mintAssessmentToken, verifyAssessmentToken } from '@/lib/assessmentToken';
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { msdtTestIdToSkip } from '@/lib/requiredTests';
-import { openingNeedsAnswers, resolveOpeningProfile } from '@/lib/participantOpening';
+import { normalizeParticipantText, openingNeedsAnswers, resolveParticipantProfile } from '@/lib/participantOpening';
 
 export async function submitBiodata(
   campaignId: number,
@@ -14,7 +14,9 @@ export async function submitBiodata(
   phoneNumber?: string,
   nik?: string,
   position?: string,
-  dateOfBirth?: string
+  dateOfBirth?: string,
+  companyName?: string,
+  city?: string
 ) {
   const cleanEmail = email.trim().toLowerCase();
 
@@ -38,9 +40,21 @@ export async function submitBiodata(
     throw new Error('CAMPAIGN_EXPIRED');
   }
 
+  const issuerCompany = await loadIssuerCompanyName(Number(campaign.customer_id));
+  const profile = resolveParticipantProfile({
+    fullName,
+    email: cleanEmail,
+    phone: phoneNumber,
+    position,
+    company: issuerCompany || companyName,
+    birthDate: dateOfBirth,
+    city,
+  });
+
   // 2. Check if candidate with this email has already registered for this campaign
   const existingRows = await sql`
-    SELECT id, status, phone_number, position, date_of_birth FROM participants
+    SELECT id, status, phone_number, position, date_of_birth, company_name, city, profile_confirmed_at
+    FROM participants
     WHERE campaign_id = ${campaignId} AND LOWER(email) = ${cleanEmail}
     LIMIT 1
   `;
@@ -50,15 +64,19 @@ export async function submitBiodata(
     if (existing.status === 'COMPLETED') {
       return { success: false, error: 'ALREADY_COMPLETED' };
     }
-    const opening = resolveOpeningProfile(existing, { phone: phoneNumber, position, birthDate: dateOfBirth });
-    if (!opening.ok) return { success: false, error: opening.error };
-    // Candidate already registered: fill only missing opening answers. No quota deduction.
+    if (!profile.ok) return { success: false, error: profile.error };
+    const saved = profile.profile;
+    // Returning candidate confirms or edits Data Diri. Quota was already reserved.
     await sql`
       UPDATE participants
-      SET full_name = ${fullName},
-          phone_number = ${opening.phone},
-          position = ${opening.position},
-          date_of_birth = ${opening.birthDate}::date,
+      SET full_name = ${saved.name},
+          email = ${saved.email},
+          phone_number = ${saved.phone},
+          position = ${saved.position || null},
+          company_name = ${saved.company},
+          date_of_birth = ${saved.birthDate}::date,
+          city = ${saved.city},
+          profile_confirmed_at = COALESCE(profile_confirmed_at, NOW()),
           nik = COALESCE(${nik || null}, nik),
           started_at = COALESCE(started_at, NOW())
       WHERE id = ${existing.id}
@@ -66,10 +84,14 @@ export async function submitBiodata(
     return {
       success: true,
       participantId: existing.id,
-      phone: opening.phone,
-      position: opening.position,
-      birthDate: opening.birthDate,
-      assessmentToken: mintForParticipant(Number(existing.id), Number(campaignId), cleanEmail, fullName),
+      phone: saved.phone,
+      position: saved.position,
+      birthDate: saved.birthDate,
+      company: saved.company,
+      city: saved.city,
+      name: saved.name,
+      email: saved.email,
+      assessmentToken: mintForParticipant(Number(existing.id), Number(campaignId), saved.email, saved.name),
     };
   }
 
@@ -81,8 +103,8 @@ export async function submitBiodata(
     return { success: false, error: 'NOT_PRE_REGISTERED' };
   }
 
-  const opening = resolveOpeningProfile({}, { phone: phoneNumber, position, birthDate: dateOfBirth });
-  if (!opening.ok) return { success: false, error: opening.error };
+  if (!profile.ok) return { success: false, error: profile.error };
+  const saved = profile.profile;
 
   // 4. OPEN_LINK Campaign: Perform Atomic Quota Check & Reservation
   const customerId = campaign.customer_id;
@@ -155,11 +177,13 @@ export async function submitBiodata(
   // 5. Insert new participant record with registration_source = 'OPEN_LINK'
   const result = await sql`
     INSERT INTO participants (
-      campaign_id, full_name, email, phone_number, position, date_of_birth, nik, registration_source, status, started_at
+      campaign_id, full_name, email, phone_number, position, company_name, date_of_birth, city, nik,
+      registration_source, status, started_at, profile_confirmed_at
     )
     VALUES (
-      ${campaignId}, ${fullName}, ${cleanEmail}, ${opening.phone}, ${opening.position}, ${opening.birthDate}::date, ${nik || null},
-      'OPEN_LINK', 'RUNNING', NOW()
+      ${campaignId}, ${saved.name}, ${saved.email}, ${saved.phone}, ${saved.position || null}, ${saved.company},
+      ${saved.birthDate}::date, ${saved.city}, ${nik || null},
+      'OPEN_LINK', 'RUNNING', NOW(), NOW()
     )
     RETURNING id
   `;
@@ -167,10 +191,14 @@ export async function submitBiodata(
   return {
     success: true,
     participantId: result[0].id,
-    phone: opening.phone,
-    position: opening.position,
-    birthDate: opening.birthDate,
-    assessmentToken: mintForParticipant(Number(result[0].id), Number(campaignId), cleanEmail, fullName),
+    phone: saved.phone,
+    position: saved.position,
+    birthDate: saved.birthDate,
+    company: saved.company,
+    city: saved.city,
+    name: saved.name,
+    email: saved.email,
+    assessmentToken: mintForParticipant(Number(result[0].id), Number(campaignId), saved.email, saved.name),
   };
 }
 
@@ -263,14 +291,20 @@ export async function markTestCompleted(participantId: number) {
 }
 
 /**
- * Saves posisi, nomor telepon, and tanggal lahir for a pre-registered participant.
- * A value that is already stored is left unchanged. Completed participants are not updated.
+ * Saves Data Diri for a participant who already has a row.
+ * Submitted values replace the stored ones. Completed participants are not updated.
  */
 export async function saveOpeningProfile(
   participantId: number,
-  phoneNumber: string,
-  position: string,
-  dateOfBirth: string,
+  profileInput: {
+    fullName: string;
+    email: string;
+    phoneNumber: string;
+    position: string;
+    dateOfBirth: string;
+    companyName: string;
+    city: string;
+  },
   assessmentToken?: string
 ) {
   try {
@@ -282,16 +316,50 @@ export async function saveOpeningProfile(
         phone: owned.phone_number || '',
         position: owned.position || '',
         birthDate: owned.date_of_birth || '',
+        company: owned.company_name || '',
+        city: owned.city || '',
+        name: owned.full_name || '',
+        email: owned.email || '',
       };
     }
-    const opening = resolveOpeningProfile(owned, { phone: phoneNumber, position, birthDate: dateOfBirth });
-    if (!opening.ok) return { success: false as const, alreadyCompleted: false, error: opening.error };
+    const issuerCompany = await loadIssuerCompanyNameForCampaign(Number(owned.campaign_id));
+    const profile = resolveParticipantProfile({
+      fullName: profileInput.fullName,
+      email: profileInput.email,
+      phone: profileInput.phoneNumber,
+      position: profileInput.position,
+      company: issuerCompany || profileInput.companyName,
+      birthDate: profileInput.dateOfBirth,
+      city: profileInput.city,
+    });
+    if (!profile.ok) return { success: false as const, alreadyCompleted: false, error: profile.error };
+    const saved = profile.profile;
+
+    const clash = await sql`
+      SELECT id FROM participants
+      WHERE campaign_id = ${owned.campaign_id}
+        AND LOWER(email) = ${saved.email}
+        AND id <> ${participantId}
+      LIMIT 1
+    `;
+    if (clash.length > 0) {
+      return {
+        success: false as const,
+        alreadyCompleted: false,
+        error: 'Email ini sudah digunakan pada sesi asesmen ini.',
+      };
+    }
 
     const updated = await sql`
       UPDATE participants
-      SET phone_number = ${opening.phone},
-          position = ${opening.position},
-          date_of_birth = ${opening.birthDate}::date
+      SET full_name = ${saved.name},
+          email = ${saved.email},
+          phone_number = ${saved.phone},
+          position = ${saved.position || null},
+          company_name = ${saved.company},
+          date_of_birth = ${saved.birthDate}::date,
+          city = ${saved.city},
+          profile_confirmed_at = COALESCE(profile_confirmed_at, NOW())
       WHERE id = ${participantId}
         AND status <> 'COMPLETED'
       RETURNING id
@@ -300,17 +368,26 @@ export async function saveOpeningProfile(
       return {
         success: true as const,
         alreadyCompleted: true,
-        phone: opening.phone,
-        position: opening.position,
-        birthDate: opening.birthDate,
+        phone: saved.phone,
+        position: saved.position,
+        birthDate: saved.birthDate,
+        company: saved.company,
+        city: saved.city,
+        name: saved.name,
+        email: saved.email,
       };
     }
     return {
       success: true as const,
       alreadyCompleted: false,
-      phone: opening.phone,
-      position: opening.position,
-      birthDate: opening.birthDate,
+      phone: saved.phone,
+      position: saved.position,
+      birthDate: saved.birthDate,
+      company: saved.company,
+      city: saved.city,
+      name: saved.name,
+      email: saved.email,
+      assessmentToken: mintForParticipant(Number(participantId), Number(owned.campaign_id), saved.email, saved.name),
     };
   } catch (err) {
     if (err instanceof Error && err.message === 'Unauthorized') throw err;
@@ -320,8 +397,8 @@ export async function saveOpeningProfile(
 }
 
 /**
- * Marks a mandatory-bundle session as started once posisi, nomor telepon, and tanggal lahir are present.
- * Completed participants are not updated and are not asked for missing opening answers.
+ * Marks a mandatory-bundle session as started once Data Diri has been confirmed.
+ * Completed participants are not updated and are not asked again.
  */
 export async function startBundleSession(participantId: number, assessmentToken?: string) {
   const owned = await loadOwnedParticipant(participantId, assessmentToken);
@@ -333,7 +410,7 @@ export async function startBundleSession(participantId: number, assessmentToken?
       success: false as const,
       alreadyCompleted: false,
       code: 'OPENING_REQUIRED' as const,
-      error: 'Lengkapi posisi, nomor telepon, dan tanggal lahir sebelum memulai tes.',
+      error: 'Lengkapi data diri Anda sebelum memulai asesmen.',
     };
   }
 
@@ -345,6 +422,22 @@ export async function startBundleSession(participantId: number, assessmentToken?
   return { success: true as const, alreadyCompleted: false };
 }
 
+/** Company that owns the campaign link. Empty when the client record has no name. */
+async function loadIssuerCompanyName(customerId: number): Promise<string> {
+  if (!customerId) return '';
+  const rows = await sql`
+    SELECT company_name FROM customers WHERE id = ${customerId} LIMIT 1
+  `;
+  return normalizeParticipantText(String(rows[0]?.company_name || ''));
+}
+
+async function loadIssuerCompanyNameForCampaign(campaignId: number): Promise<string> {
+  const rows = await sql`
+    SELECT customer_id FROM campaigns WHERE id = ${campaignId} LIMIT 1
+  `;
+  return loadIssuerCompanyName(Number(rows[0]?.customer_id || 0));
+}
+
 async function loadOwnedParticipant(participantId: number, assessmentToken?: string) {
   const verified = assessmentToken
     ? verifyAssessmentToken(assessmentToken, safeAssessmentSecret())
@@ -352,7 +445,7 @@ async function loadOwnedParticipant(participantId: number, assessmentToken?: str
   if (assessmentToken) {
     if (!verified || verified.pid !== Number(participantId)) throw new Error('Unauthorized');
     const rows = await sql`
-      SELECT id, status, phone_number, position, date_of_birth
+      SELECT id, campaign_id, status, full_name, email, phone_number, position, company_name, date_of_birth, city, profile_confirmed_at
       FROM participants
       WHERE id = ${participantId}
         AND campaign_id = ${verified.cid}
@@ -367,7 +460,7 @@ async function loadOwnedParticipant(participantId: number, assessmentToken?: str
   if (!auth.ok) throw new Error('Unauthorized');
 
   const rows = await sql`
-    SELECT id, status, phone_number, position, date_of_birth
+    SELECT id, campaign_id, status, full_name, email, phone_number, position, company_name, date_of_birth, city, profile_confirmed_at
     FROM participants
     WHERE id = ${participantId} AND LOWER(email) = ${auth.email}
     LIMIT 1

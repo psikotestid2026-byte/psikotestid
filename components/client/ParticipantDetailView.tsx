@@ -24,6 +24,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { DiscThreeCharts } from '@/components/reports/DiscCharts';
+import { CandidateInfoList } from '@/components/reports/CandidateInfoList';
 import { DiscScoreResult } from '@/lib/scoring/disc';
 import { findDiscTypeInfo, DISC_MAIN_TRAITS, DiscMainTrait } from '@/lib/scoring/disc_dictionary';
 interface ParticipantDetailViewProps {
@@ -171,6 +172,8 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
           </ActionPillLink>
         </div>
       </div>
+
+      <CandidateInfoList participant={candidate} />
 
       {/* SECTION A: Rekapitulasi & Riwayat Campaign Kandidat (Per Orang / Cumulative History) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">

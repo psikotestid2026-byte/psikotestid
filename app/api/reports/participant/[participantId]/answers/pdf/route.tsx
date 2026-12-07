@@ -25,7 +25,7 @@ export async function GET(
 
     const [participantRows, results] = await Promise.all([
       sql`
-        SELECT p.*, c.title as campaign_title, cust.company_name, cust.logo_url
+        SELECT p.*, c.title as campaign_title, cust.company_name AS customer_company_name, cust.logo_url
         FROM participants p
         JOIN campaigns c ON p.campaign_id = c.id
         JOIN customers cust ON c.customer_id = cust.id

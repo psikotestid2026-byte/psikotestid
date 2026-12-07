@@ -27,7 +27,7 @@ export async function GET(
     if (!auth.ok) return auth.response;
 
     const participantRows = await sql`
-      SELECT p.*, c.title as campaign_title, c.campaign_mode, cust.company_name, cust.logo_url
+      SELECT p.*, c.title as campaign_title, c.campaign_mode, cust.company_name AS customer_company_name, cust.logo_url
       FROM participants p
       JOIN campaigns c ON p.campaign_id = c.id
       JOIN customers cust ON c.customer_id = cust.id

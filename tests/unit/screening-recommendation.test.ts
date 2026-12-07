@@ -63,7 +63,7 @@ describe('screening recommendation', () => {
 });
 
 describe('screening biodata and age', () => {
-  it('keeps the short biodata step for open and bundle sessions', () => {
+  it('uses one Data Diri step for open sessions, bundles, and clinician wait', () => {
     expect(
       planWelcomeNext({
         isBundle: false,
@@ -82,7 +82,7 @@ describe('screening biodata and age', () => {
         position: 'Staf',
         date_of_birth: '',
       })
-    ).toBe('opening');
+    ).toBe('biodata');
     expect(
       redirectForMissingOpening({
         status: 'RUNNING',
@@ -93,16 +93,21 @@ describe('screening biodata and age', () => {
         position: 'Staf',
         date_of_birth: '',
       })
-    ).toEqual({ stage: 'opening', resumeStage: 'clinician_wait' });
+    ).toEqual({ stage: 'biodata', resumeStage: 'clinician_wait' });
     expect(
       redirectForMissingOpening({
         status: 'RUNNING',
         stage: 'questions',
         isBundle: false,
         hasParticipant: true,
+        full_name: 'Sari',
+        email: 'sari@example.com',
         phone_number: '081234567890',
         position: 'Staf',
+        company_name: 'PT Contoh',
         date_of_birth: '1995-06-15',
+        city: 'Bandung',
+        profile_confirmed_at: '2026-12-01T00:00:00.000Z',
       })
     ).toBeNull();
   });
