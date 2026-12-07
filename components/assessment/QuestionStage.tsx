@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight, AlertCircle, Loader2 } from 'lucide-react';
+import { RankedFieldPicker, type RankedPickerField } from '@/components/assessment/RankedFieldPicker';
+import { isRankedChoiceComplete } from '@/lib/scoring/ssw';
 
 function optionImageAt(questionData: { option_images?: unknown }, index: number): string | undefined {
   const images = questionData.option_images;
@@ -99,16 +101,26 @@ export function QuestionStage({
   };
 
   const isEssay = questionType === 'essay' || questionType === 'short_answer';
+  const isRanked = questionType === 'ranked_choice';
+  const rankedFields: RankedPickerField[] = Array.isArray(questionData.fields) ? questionData.fields : [];
 
   const isDiscValid = isDisc
     ? discAnswer.P !== null && discAnswer.K !== null && discAnswer.P !== discAnswer.K
     : true;
 
-  const isNonDiscValid = !isDisc
+  const isRankedValid = isRanked ? isRankedChoiceComplete(selectedAnswer) : true;
+
+  const isNonDiscValid = !isDisc && !isRanked
     ? selectedAnswer !== undefined && selectedAnswer !== null && String(selectedAnswer).trim() !== ''
     : true;
 
-  const isValidToAdvance = isDisc ? isDiscValid : isNonDiscValid;
+  const isValidToAdvance = isDisc ? isDiscValid : isRanked ? isRankedValid : isNonDiscValid;
+
+  const optionCaption = (opt: string, idx: number) => {
+    const labels = questionData.option_labels;
+    const extra = Array.isArray(labels) && typeof labels[idx] === 'string' ? labels[idx].trim() : '';
+    return extra ? `${opt}  ${extra}` : opt;
+  };
 
   const questionText =
     questionData.text ||
@@ -126,9 +138,19 @@ export function QuestionStage({
               Tes DISC · Wajib Pilih 1 Paling (P) & 1 Kurang (K)
             </span>
           )}
+          {typeof questionData.part_label === 'string' && questionData.part_label ? (
+            <span className="inline-block px-3.5 py-1.5 bg-slate-100 text-slate-700 font-extrabold text-xs uppercase tracking-wider rounded-full mb-3">
+              {questionData.part_label}
+            </span>
+          ) : null}
           <h3 className="text-xl md:text-3xl font-extrabold text-slate-900 leading-snug font-display">
             {questionText}
           </h3>
+          {typeof questionData.part_instruction === 'string' &&
+          questionData.part_instruction &&
+          questionData.part_instruction !== questionText ? (
+            <p className="mt-3 text-sm leading-relaxed text-slate-500">{questionData.part_instruction}</p>
+          ) : null}
           {typeof questionData.image_url === 'string' && questionData.image_url ? (
             <img
               src={questionData.image_url}
@@ -199,6 +221,13 @@ export function QuestionStage({
               </div>
             )}
           </div>
+        ) : isRanked ? (
+          <RankedFieldPicker
+            fields={rankedFields}
+            value={selectedAnswer}
+            onChange={(next) => setAnswerValue(next)}
+            helper={typeof questionData.helper === 'string' ? questionData.helper : null}
+          />
         ) : (
           /* Non-DISC Standard Questions View */
           isEssay ? (
@@ -243,7 +272,7 @@ export function QuestionStage({
                       >
                         {String.fromCharCode(65 + idx)}
                       </span>
-                      <OptionBody text={opt} image={optionImageAt(questionData, idx)} />
+                      <OptionBody text={optionCaption(opt, idx)} image={optionImageAt(questionData, idx)} />
                     </div>
                     {isSelected && (
                       <div

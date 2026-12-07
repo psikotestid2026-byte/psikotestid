@@ -1,4 +1,5 @@
 import { screeningSummaryText } from '@/lib/scoring/screening';
+import { sswSummaryText } from '@/lib/scoring/ssw';
 import { WPT_CATEGORIES } from '@/lib/scoring/wpt';
 
 /**
@@ -90,6 +91,8 @@ export function getResultSummary(
   const c = (code || '').toLowerCase();
   const screening = screeningSummaryText(c, sc);
   if (screening) return screening;
+  const ssw = sswSummaryText(c, sc);
+  if (ssw) return ssw;
 
   if (c === 'bigfive' && sc.dimensions) {
     const parts = ['E', 'A', 'C', 'N', 'O']
