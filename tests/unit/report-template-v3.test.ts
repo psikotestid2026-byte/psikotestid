@@ -252,6 +252,8 @@ describe('report v3 view model', () => {
     expect(showsClosingSection([{ test_code: 'PAPI' }, { test_code: 'disc' }])).toBe(true);
     expect(showsClosingSection([{ test_code: 'wpt' }])).toBe(true);
     expect(showsClosingSection([])).toBe(true);
+    expect(showsClosingSection([{ test_code: 'bat23' }, { test_code: 'srq20' }])).toBe(false);
+    expect(showsClosingSection([{ test_code: 'disc' }, { test_code: 'hama' }])).toBe(true);
   });
 
   it('reads cover fields that exist and leaves missing ones blank', () => {

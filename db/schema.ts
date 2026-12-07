@@ -1,4 +1,4 @@
-import { pgTable, bigserial, varchar, timestamp, text, integer, numeric, boolean, jsonb, index, primaryKey, unique, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, bigserial, bigint, varchar, timestamp, text, integer, numeric, boolean, jsonb, index, primaryKey, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const customers = pgTable('customers', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -27,6 +27,7 @@ export const master_tests = pgTable('master_tests', {
   duration_sec: integer('duration_sec').notNull().default(0),
   price: numeric('price', { precision: 10, scale: 2 }).notNull().default('0.00'),
   instructions: text('instructions'),
+  administration_mode: varchar('administration_mode', { length: 20 }).notNull().default('self'),
   is_active: boolean('is_active').default(true),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
   updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow(),
@@ -447,5 +448,23 @@ export const jabatan_mappings = pgTable('jabatan_mappings', {
 }, (table) => {
   return {
     keyword_mode_uq: unique().on(table.jabatan_keyword, table.match_mode),
+  };
+});
+
+export const screening_alerts = pgTable('screening_alerts', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  participant_id: bigint('participant_id', { mode: 'number' }).notNull().references(() => participants.id, { onDelete: 'cascade' }),
+  campaign_id: bigint('campaign_id', { mode: 'number' }).references(() => campaigns.id, { onDelete: 'set null' }),
+  test_code: varchar('test_code', { length: 50 }).notNull(),
+  flag_code: varchar('flag_code', { length: 50 }).notNull(),
+  item_number: integer('item_number').notNull(),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  sent_at: timestamp('sent_at', { withTimezone: true }),
+  last_attempt_at: timestamp('last_attempt_at', { withTimezone: true }),
+  last_error: text('last_error'),
+}, (table) => {
+  return {
+    participant_flag_uq: unique('screening_alerts_participant_flag_uq').on(table.participant_id, table.flag_code),
+    participant_idx: index('idx_screening_alerts_participant').on(table.participant_id),
   };
 });

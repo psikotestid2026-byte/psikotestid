@@ -6,6 +6,9 @@ import { calculateMsdtScore } from '@/lib/scoring/msdt';
 import { hydrateReportScores, normalizeTestCode, partitionReportResults } from '@/lib/combinedReport';
 import type { DiscReportDictionary } from '@/lib/scoring/discReportDictionary';
 import { isV3TestCode, orderDetailResults, showsClosingSection } from '@/lib/reportTemplateV3';
+import { isScreeningTestCode } from '@/lib/scoring/screening';
+import { ScreeningSection } from '@/components/reports/v3/ScreeningSection';
+import { ScreeningRecommendation } from '@/components/reports/v3/ScreeningRecommendation';
 import { ClosingBlock, CoverBlock } from '@/components/reports/v3/CoverAndClosing';
 import { FlowPage } from '@/components/reports/v3/ReportShell';
 import {
@@ -483,10 +486,14 @@ export function UniversalPdfDocument({
               />
             );
           }
+          if (isScreeningTestCode(code)) {
+            return <ScreeningSection key={pageKey} result={r} sectionNumber={idx + 1} />;
+          }
           return <View key={pageKey}>{renderSpecificTestReport(r, idx, participant)}</View>;
         })}
         {jobFit ? <JobFitConclusionBlock data={jobFit} /> : null}
         {showsClosingSection(ordered) ? <ClosingBlock participant={participant} /> : null}
+        <ScreeningRecommendation results={ordered} />
       </FlowPage>
     </Document>
   );

@@ -137,12 +137,27 @@ export async function getParticipantFullDetails(participantId: number) {
   const candidateEmail = candidate.email ? candidate.email.trim().toLowerCase() : '';
 
   // Fetch test results for current participant
-  const currentTestResults = await sql`
-    SELECT tr.*, mt.code as test_code, mt.name as test_name
-    FROM test_results tr
-    JOIN master_tests mt ON tr.test_id = mt.id
-    WHERE tr.participant_id = ${participantId}
-  `;
+  const [currentTestResults, screeningAlerts, assignedTests] = await Promise.all([
+    sql`
+      SELECT tr.*, mt.code as test_code, mt.name as test_name, mt.administration_mode
+      FROM test_results tr
+      JOIN master_tests mt ON tr.test_id = mt.id
+      WHERE tr.participant_id = ${participantId}
+    `,
+    sql`
+      SELECT id, flag_code, item_number, test_code, created_at, sent_at
+      FROM screening_alerts
+      WHERE participant_id = ${participantId}
+      ORDER BY id ASC
+    `,
+    sql`
+      SELECT mt.code AS test_code, mt.name AS test_name, mt.administration_mode
+      FROM campaign_tests ct
+      JOIN master_tests mt ON mt.id = ct.test_id
+      WHERE ct.campaign_id = ${candidate.campaign_id}
+      ORDER BY ct.order_number NULLS LAST, mt.id
+    `,
+  ]);
 
   // Fetch question banks for all tests taken by current participant
   const testIds = currentTestResults.map((r: any) => Number(r.test_id)).filter((id: number) => Boolean(id));
@@ -190,6 +205,8 @@ export async function getParticipantFullDetails(participantId: number) {
     current_test_results: currentTestResults,
     questions_by_test: questionsByTest,
     cumulative_history: cumulativeHistory,
+    screening_alerts: screeningAlerts,
+    assigned_tests: assignedTests,
   };
 }
 

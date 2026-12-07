@@ -29,6 +29,7 @@ import {
   type SubmitLock,
 } from '@/lib/assessmentAdvance';
 import { submitBiodata, startBundleSession, saveOpeningProfile } from '../actions';
+import { CLINICIAN_PENDING_STATUS, isSrqCriticalSelection } from '@/lib/scoring/screening';
 import {
   isInTestStage,
   birthDateInputValue,
@@ -41,7 +42,7 @@ import {
 } from '@/lib/participantOpening';
 
 export default function AssessmentClient({ initialData }: { initialData: any }) {
-  const { campaign, customer, tests, sessionUser, existingParticipant } = initialData;
+  const { campaign, customer, tests, clinicianTests = [], sessionUser, existingParticipant } = initialData;
   const isBundle = campaign?.campaign_mode === 'MANDATORY_BUNDLE';
   const [completedTestIds, setCompletedTestIds] = useState<number[]>(initialData.completedTestIds || []);
   // Mandatory bundle: resume at the first test that has no stored result on the server.
@@ -435,6 +436,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       alreadyFired: timeUpHandledRef.current,
       locked: submitLockRef.current.held,
       halted: haltedRef.current || Boolean(sessionHalt),
+      timed: Number(tests[activeIdx]?.duration_sec) > 0,
     });
     if (plan === 'none') return;
     timeUpHandledRef.current = true;
@@ -446,7 +448,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     toast.warning('Waktu alokasi pengerjaan telah selesai, namun Anda masih dapat meninjau dan menyelesaikan jawaban sebelum menekan tombol Selesai.');
   }, [stageForUi, timeLeft, activeIdx, tests, sessionHalt]);
 
-  if (!campaign || tests.length === 0) {
+  if (!campaign || (tests.length === 0 && clinicianTests.length === 0)) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
@@ -497,6 +499,10 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     setStoredPhone(phone);
     setStoredPosition(pos);
     setStoredBirthDate(birth);
+    if (tests.length === 0) {
+      setStage('clinician_wait');
+      return;
+    }
     if (!isInTestStage(stage)) setStage('instruction');
   };
 
@@ -591,6 +597,10 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setStage('already_completed');
         return;
       }
+      if (tests.length === 0) {
+        setStage('clinician_wait');
+        return;
+      }
       // Everything already stored on the server but not yet marked complete: finalize directly.
       if (completedTestIds.length >= tests.length) {
         await finalizeBundle();
@@ -611,12 +621,32 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     setStage('questions');
   };
 
+  const notifySrqFlag = (testId: number) => {
+    const built = buildParticipantSubmitBody({
+      halted: haltedRef.current,
+      boundParticipantId: boundParticipantRef.current,
+      token: tokenRef.current,
+      testId,
+    });
+    if (!built.ok) return;
+    void fetch('/api/test/screening-alert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...built.body, item_number: 17, answer: 'YA' }),
+    }).catch((err) => {
+      console.error('SRQ flag request failed', err);
+    });
+  };
+
   const setAnswerValue = (val: any) => {
     const t = tests[activeIdx];
     setAnswers({
       ...answers,
       [t.id]: { ...(answers[t.id] || {}), [currentQ]: val }
     });
+    if (String(t?.code || '').toLowerCase() === 'srq20' && isSrqCriticalSelection(currentQ, val)) {
+      notifySrqFlag(Number(t.id));
+    }
   };
 
   const currentTest = tests[activeIdx];
@@ -783,7 +813,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Portal Asesmen</div>
           </div>
         </div>
-        {stageForUi === 'questions' && (
+        {stageForUi === 'questions' && Number(currentTest?.duration_sec) > 0 && (
           <div className="flex items-center gap-2 bg-red-50 text-red-600 px-4 py-1.5 rounded-full border border-red-100 font-mono font-bold text-sm">
             <Timer className="w-4 h-4" /><span>{formatTime(timeLeft)}</span>
           </div>
@@ -888,6 +918,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             }}
             brandColor={brandColor}
             sessionUser={sessionUser}
+            clinicianTests={clinicianTests}
             ctaLabel={isBundle && participantId ? (completedTestIds.length > 0 ? 'Lanjutkan Asesmen' : 'Mulai Asesmen') : undefined}
             isStarting={isStarting}
           />
@@ -937,6 +968,16 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           />
         )}
         {stageForUi === 'transition' && <TransitionStage onConfirm={confirmNextTest} brandColor={brandColor} disabled={confirmLockRef.current} />}
+        {stageForUi === 'clinician_wait' && (
+          <div className="flex flex-col max-w-lg w-full animate-fadeUp">
+            <div className="bg-white rounded-3xl border border-amber-200 p-6 sm:p-8 text-center shadow-xl space-y-4">
+              <h2 className="text-2xl font-extrabold text-slate-900 font-display">{CLINICIAN_PENDING_STATUS}</h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Instrumen pada sesi ini diisi melalui skor klinisi. Anda tidak perlu menjawab soal untuk bagian tersebut.
+              </p>
+            </div>
+          </div>
+        )}
         {stageForUi === 'done' && (
           <DoneStage
             userName={userName}

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X, Download, BrainCircuit, User, Mail, Calendar, CheckCircle, AlertTriangle } from 'lucide-react';
 import { ActionPillLink, Button } from '@/components/ui/Button';
 import { DiscThreeCharts } from '@/components/reports/DiscCharts';
+import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
 import { DiscScoreResult } from '@/lib/scoring/disc';
 
 interface ParticipantDetailModalProps {
@@ -91,6 +92,8 @@ export function ParticipantDetailModal({ participant, onClose }: ParticipantDeta
               </span>
             </div>
           </div>
+
+          <ScreeningResultCards results={testResults} />
 
           {scoring ? (
             <>

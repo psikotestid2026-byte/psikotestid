@@ -16,6 +16,10 @@ export const INCLUDED_DETAIL_CODES = [
   'wpt',
   'msdt',
   'msai',
+  'bat23',
+  'dass42',
+  'hama',
+  'srq20',
 ] as const;
 
 /** Present on the cover summary, omitted from detail pages. */

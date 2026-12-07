@@ -18,6 +18,7 @@ import { WPT_CATEGORIES } from '@/lib/scoring/wpt';
 import { getResultSummary, readWptReportFigures } from '@/lib/reportSummary';
 import { ageInYears, parseCalendarDate } from '@/lib/calendarDate';
 import { isSkippedDetailTest, normalizeTestCode, partitionReportResults } from '@/lib/combinedReport';
+import { isScreeningTestCode } from '@/lib/scoring/screening';
 
 export const REPORT_FOOTER = 'Laporan ini diterbitkan secara resmi & terverifikasi oleh theaim.id';
 
@@ -197,6 +198,10 @@ const SUMMARY_TITLES: Record<string, string> = {
   papi: 'PAPI Kostick',
   wpt: 'Tes Kognitif',
   msdt: 'Management Style Diagnostic Test',
+  bat23: 'Burnout Assessment Tool (BAT-23)',
+  dass42: 'Depression Anxiety Stress Scales (DASS-42)',
+  hama: 'Hamilton Anxiety Rating Scale (HAM-A)',
+  srq20: 'Self-Reporting Questionnaire (SRQ-20)',
 };
 
 const SUMMARY_ICONS: Record<string, string> = {
@@ -210,6 +215,10 @@ const SUMMARY_ICONS: Record<string, string> = {
   enneagram: 'E',
   msai: 'S',
   ist: 'I',
+  bat23: 'B',
+  dass42: 'D',
+  hama: 'H',
+  srq20: 'S',
 };
 
 export function summaryTitle(code: string | null | undefined, testName?: string | null): string {
@@ -508,11 +517,17 @@ export function sectionSummaries(
   }));
 }
 
-/** The shared closing block stays for any report that includes a non-PAPI result. */
+/**
+ * The shared closing block stays for reports that include a non-screening instrument
+ * other than PAPI. Reports made only of the four screening tests use their own
+ * Rekomendasi section instead.
+ */
 export function showsClosingSection(results: { test_code?: string | null }[] | null | undefined): boolean {
   const codes = (results || []).map((result) => normalizeTestCode(result?.test_code)).filter(Boolean);
   if (codes.length === 0) return true;
-  return codes.some((code) => code !== 'papi');
+  const beyondPapi = codes.filter((code) => code !== 'papi');
+  if (beyondPapi.length === 0) return false;
+  return beyondPapi.some((code) => !isScreeningTestCode(code));
 }
 
 export const DISC_COLORS = { D: '#D7263D', I: '#E8A317', S: '#2E9E5B', C: '#2D6CDF' } as const;
