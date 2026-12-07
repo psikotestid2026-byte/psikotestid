@@ -32,8 +32,8 @@ const linkClass =
 
 export function HomeFooter() {
   return (
-    <footer className="bg-[#1C1C1C] text-[#C9C6BE]">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2 lg:grid-cols-4">
+    <footer className="bg-[#1C1C1C] text-[#C9C6BE] lg:shrink-0 lg:border-t lg:border-white/10 lg:pb-12">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2 lg:max-w-[1180px] lg:grid-cols-4 lg:gap-6 lg:px-16 lg:py-4">
         <div className="lg:col-span-1">
           <div className="inline-flex rounded-lg bg-white px-3 py-2">
             <Image
@@ -111,7 +111,7 @@ export function HomeFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-sm text-[#C9C6BE] sm:px-8">
+        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-sm text-[#C9C6BE] sm:px-8 lg:max-w-[1180px] lg:px-16 lg:py-2">
           © 2026 TheAIM
         </p>
       </div>

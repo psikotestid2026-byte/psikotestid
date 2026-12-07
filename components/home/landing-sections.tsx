@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { HomeFooter } from "@/components/home/home-footer";
 import { ADMIN_SIGNUP_HREF, consultWhatsAppHref } from "@/lib/site-config";
 
 const primaryBtn =
@@ -71,24 +72,32 @@ function Section({
   dark = false,
   center = false,
   watermark,
+  footer,
   children,
 }: {
   id: string;
   dark?: boolean;
   center?: boolean;
   watermark?: string;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section
       id={id}
-      className={`relative scroll-mt-20 overflow-hidden py-16 sm:py-20 lg:py-24 ${
+      data-slide={id}
+      className={`home-slide relative scroll-mt-20 overflow-hidden ${
         dark ? "bg-[#1C1C1C] text-[#F5F3EE]" : "bg-[#FAF8F5] text-[#1C1C1C]"
       }`}
     >
-      <div className={`relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 ${center ? "text-center" : ""}`}>
+      <div
+        className={`relative z-10 mx-auto flex w-full max-w-6xl flex-col justify-center px-5 py-16 sm:px-8 sm:py-20 lg:h-full lg:max-w-[1180px] lg:flex-1 lg:px-16 lg:py-8 ${
+          center ? "text-center" : ""
+        }`}
+      >
         {children}
       </div>
+      {footer}
       {watermark ? <Watermark color={watermark} /> : null}
     </section>
   );
@@ -119,8 +128,8 @@ function Headline({
 }) {
   return (
     <Tag
-      className={`max-w-[34rem] text-[1.75rem] font-bold leading-[1.18] tracking-[-0.01em] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15] ${
-        center ? "mx-auto" : ""
+      className={`max-w-[34rem] text-[1.75rem] font-bold leading-[1.18] tracking-[-0.01em] sm:text-4xl lg:text-[2.45rem] lg:leading-[1.12] ${
+        center ? "mx-auto lg:max-w-5xl" : "lg:max-w-[44rem]"
       } ${dark ? "text-[#F5F3EE]" : "text-[#1C1C1C]"}`}
     >
       {children}
@@ -186,7 +195,7 @@ export function LandingSections() {
   return (
     <>
       <Section id="beranda" center>
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#E4E1D8] bg-[#F1EFEA] py-1.5 pr-3.5 pl-1.5">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#E4E1D8] bg-[#F1EFEA] py-1.5 pr-3.5 pl-1.5 lg:mb-4">
           <Image
             src="/brand/theaim-icon.png"
             alt=""
@@ -204,7 +213,7 @@ export function LandingSections() {
           <span className="text-[#C1272D]">tes</span>
         </p>
         <p className="mt-1 text-sm tracking-wide text-[#6B6B68]">ruangtes.theaim.id</p>
-        <div className="mt-6">
+        <div className="mt-6 lg:mt-4">
           <Eyebrow>Solusi untuk HR, sekolah, dan organisasi</Eyebrow>
         </div>
         <Headline as="h1" center>
@@ -214,7 +223,7 @@ export function LandingSections() {
           Platform B2B untuk menyelenggarakan asesmen psikologi massal, rekrutmen, dan penjurusan
           sekolah. Buat tautan, kirimkan kepada peserta, lalu terima laporan PDF secara otomatis.
         </Body>
-        <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:mt-6">
           <Link href={ADMIN_SIGNUP_HREF} className={primaryBtn}>
             Coba Dasbor Gratis
           </Link>
@@ -222,47 +231,54 @@ export function LandingSections() {
             Lihat Cara Kerja
           </a>
         </div>
-        <p className="font-display-home mt-8 text-sm font-semibold tracking-wide text-[#6B6B68]">
+        <p className="font-display-home mt-8 text-sm font-semibold tracking-wide text-[#6B6B68] lg:mt-5">
           Arah. Tumbuh. Berdampak.
         </p>
       </Section>
 
       <Section id="statistik">
-        <Eyebrow>Asesmen komprehensif</Eyebrow>
-        <Headline>
-          Tersedia <Accent>10+ alat tes terstandar</Accent>, dan jumlahnya terus bertambah.
-        </Headline>
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {[
-            { value: "100K+", label: "Laporan dihasilkan" },
-            { value: "100%", label: "Data terenkripsi dan aman" },
-          ].map((item) => (
-            <div key={item.label} className={lightCard}>
-              <p className="font-display-home text-4xl font-extrabold leading-none text-[#C1272D] sm:text-5xl">
-                {item.value}
-              </p>
-              <p className="mt-2 text-sm font-medium text-[#3A3A38]">{item.label}</p>
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+          <div>
+            <Eyebrow>Asesmen komprehensif</Eyebrow>
+            <Headline>
+              Tersedia <Accent>10+ alat tes terstandar</Accent>, dan jumlahnya terus bertambah.
+            </Headline>
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {[
+                { value: "100K+", label: "Laporan dihasilkan" },
+                { value: "100%", label: "Data terenkripsi dan aman" },
+              ].map((item) => (
+                <div key={item.label} className={lightCard}>
+                  <p className="font-display-home text-4xl font-extrabold leading-none text-[#C1272D] lg:text-5xl">
+                    {item.value}
+                  </p>
+                  <p className="mt-2 text-sm font-medium text-[#3A3A38]">{item.label}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div className="mt-10 border-t border-[#E4E1D8] pt-8">
-          <p className="font-display-home text-center text-xs font-semibold tracking-[0.12em] text-[#6B6B68] uppercase">
-            Mitra kami (500+ perusahaan dan sekolah)
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
-            {PARTNERS.map((partner) => (
-              <PartnerLogo key={partner.src} {...partner} />
-            ))}
+          </div>
+          <div className="mt-10 border-t border-[#E4E1D8] pt-8 lg:mt-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
+            <p className="font-display-home text-center text-xs font-semibold tracking-[0.12em] text-[#6B6B68] uppercase lg:text-left">
+              Mitra kami (500+ perusahaan dan sekolah)
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-6 lg:grid lg:grid-cols-2 lg:justify-items-start lg:gap-x-8 lg:gap-y-5">
+              {PARTNERS.map((partner) => (
+                <PartnerLogo key={partner.src} {...partner} />
+              ))}
+            </div>
           </div>
         </div>
       </Section>
 
       <Section id="tantangan" dark watermark="#F5A623">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div>
         <Eyebrow dark>Tantangan yang dihadapi</Eyebrow>
         <Headline dark>
           Asesmen sering berhenti di kertas, <Accent dark>belum menjadi pemahaman yang dapat digunakan.</Accent>
         </Headline>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 lg:mt-0 lg:grid-cols-1">
           {[
             {
               pill: "Lambat",
@@ -285,28 +301,36 @@ export function LandingSections() {
             </div>
           ))}
         </div>
+        </div>
       </Section>
 
       <Section id="tentang">
-        <Eyebrow>Tentang Ruang Tes</Eyebrow>
-        <Headline>
-          Bukan sekadar platform survei. Ini adalah tempat untuk{" "}
-          <Accent>instrumen asesmen yang terukur dan dapat diandalkan.</Accent>
-        </Headline>
-        <Body>
-          Ruang Tes dibangun untuk berbagai kebutuhan pengukuran: kemampuan kognitif, kepribadian,
-          kompetensi kerja, minat dan bakat, hingga instrumen khusus milik organisasi Anda. Setiap
-          instrumen diperlakukan dengan standar keamanan dan ketelitian yang setara dengan tes
-          konvensional, dengan waktu pengerjaan yang lebih singkat.
-        </Body>
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-14">
+          <div>
+            <Eyebrow>Tentang Ruang Tes</Eyebrow>
+            <Headline>
+              Bukan sekadar platform survei. Ini adalah tempat untuk{" "}
+              <Accent>instrumen asesmen yang terukur dan dapat diandalkan.</Accent>
+            </Headline>
+          </div>
+          <Body>
+            Ruang Tes dibangun untuk berbagai kebutuhan pengukuran: kemampuan kognitif, kepribadian,
+            kompetensi kerja, minat dan bakat, hingga instrumen khusus milik organisasi Anda. Setiap
+            instrumen diperlakukan dengan standar keamanan dan ketelitian yang setara dengan tes
+            konvensional, dengan waktu pengerjaan yang lebih singkat.
+          </Body>
+        </div>
       </Section>
 
       <Section id="fondasi">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div>
         <Eyebrow>Fondasi platform</Eyebrow>
         <Headline>
           Presisi, privasi, dan pertumbuhan adalah <Accent>tiga hal yang tidak dapat dikompromikan.</Accent>
         </Headline>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 lg:mt-0 lg:grid-cols-1">
           <Pillar
             icon={Target}
             title="Presisi"
@@ -326,14 +350,18 @@ export function LandingSections() {
             tone={2}
           />
         </div>
+        </div>
       </Section>
 
       <Section id="untuk-siapa">
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
+        <div>
         <Eyebrow>Untuk siapa</Eyebrow>
         <Headline>
           Satu platform, <Accent>empat kebutuhan.</Accent>
         </Headline>
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-0">
           <Segment
             icon={Building2}
             title="HRD dan rekrutmen"
@@ -359,14 +387,19 @@ export function LandingSections() {
             tone={3}
           />
         </div>
+        </div>
       </Section>
 
       <Section id="cara-kerja">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div>
         <Eyebrow>Cara kerja</Eyebrow>
         <Headline>
           Dari pengisian saldo hingga laporan, <Accent>semuanya dalam satu alur.</Accent>
         </Headline>
-        <div className="mt-8 space-y-4">
+        </div>
+        <div>
+        <div className="mt-8 space-y-4 lg:mt-0">
           <FlowRow
             label="Admin / asesor"
             tone="ink"
@@ -377,14 +410,19 @@ export function LandingSections() {
         <p className="mt-6 max-w-[70ch] border-t border-[#E4E1D8] pt-4 text-sm leading-relaxed text-[#3A3A38]">
           Hasil yang tersedia: laporan PDF individual secara otomatis, rekap kelompok, dan skoring baku, tanpa input manual.
         </p>
+        </div>
+        </div>
       </Section>
 
       <Section id="instrumen">
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12">
+        <div>
         <Eyebrow>Pustaka instrumen</Eyebrow>
         <Headline>
           Dari tes kognitif hingga <Accent>kompetensi kerja, siap pakai maupun khusus.</Accent>
         </Headline>
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-0 lg:grid-cols-2">
           <IconCard icon={Brain} label="Tes kognitif dan potensi akademik" />
           <IconCard icon={Smile} label="Tes kepribadian dan karakter" />
           <IconCard icon={Compass} label="Tes minat dan bakat" />
@@ -392,9 +430,12 @@ export function LandingSections() {
           <IconCard icon={MessageSquare} label="Asesmen situasional (SJT)" />
           <IconCard icon={Settings2} label="Instrumen khusus milik organisasi Anda" />
         </div>
+        </div>
       </Section>
 
       <Section id="identitas">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-14">
+        <div>
         <Eyebrow>Identitas Anda</Eyebrow>
         <Headline>
           Peserta melihat merek Anda, <Accent>bukan Ruang Tes.</Accent>
@@ -404,7 +445,8 @@ export function LandingSections() {
           tes, tampilan soal, hingga laporan akhir. Nama sistem tidak ditonjolkan, agar perhatian tetap
           pada merek Anda.
         </Body>
-        <ul className="mt-6 max-w-[65ch] space-y-3">
+        </div>
+        <ul className="mt-6 max-w-[65ch] space-y-3 lg:mt-0 lg:max-w-none">
           {[
             "Logo dan warna organisasi pada setiap laporan",
             "Nama pengirim email sesuai merek Anda",
@@ -416,25 +458,32 @@ export function LandingSections() {
             </li>
           ))}
         </ul>
+        </div>
       </Section>
 
       <Section id="mandiri">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div className="lg:col-start-1 lg:row-start-1">
         <Eyebrow>Kendali di tangan Anda</Eyebrow>
         <Headline>
           Operasikan seluruh proses sendiri, <Accent>tanpa perlu menghubungi admin.</Accent>
         </Headline>
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
           <StepCard index={1} icon={Building2} label="Daftarkan organisasi Anda" />
           <StepCard index={2} icon={Link2} label="Buat tautan sendiri" />
           <StepCard index={3} icon={Wallet} label="Isi saldo sendiri" />
           <StepCard index={4} icon={Download} label="Unduh hasil sendiri" />
         </div>
-        <p className="font-display-home mt-6 max-w-[65ch] text-sm font-semibold leading-relaxed text-[#C1272D]">
+        <p className="font-display-home mt-6 max-w-[65ch] text-sm font-semibold leading-relaxed text-[#C1272D] lg:col-start-1 lg:row-start-2 lg:mt-6">
           Seluruh proses, dari pendaftaran hingga pengambilan hasil, dapat dilakukan secara mandiri.
         </p>
+        </div>
       </Section>
 
       <Section id="integritas">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div>
         <Eyebrow>Integritas asesmen</Eyebrow>
         <Headline>
           Hasil tes harus dapat dipercaya, <Accent>tidak hanya cepat.</Accent>
@@ -444,14 +493,18 @@ export function LandingSections() {
           menjaga validitas hasil, terutama untuk tes berisiko tinggi seperti seleksi kerja atau uji
           kelayakan akademik.
         </Body>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 lg:mt-0 lg:grid-cols-1">
           <SecurityItem icon={Fingerprint} text="Verifikasi identitas sebelum mulai" />
           <SecurityItem icon={Camera} text="Kamera aktif selama sesi berlangsung" />
           <SecurityItem icon={ShieldCheck} text="Cuplikan otomatis tersimpan untuk keperluan audit" />
         </div>
+        </div>
       </Section>
 
       <Section id="privasi" dark>
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-14">
+        <div>
         <Eyebrow dark>Perlindungan data</Eyebrow>
         <Headline dark>
           Data hasil asesmen bersifat pribadi, dan <Accent dark>kami memperlakukannya demikian.</Accent>
@@ -461,14 +514,18 @@ export function LandingSections() {
           yang dapat membuka laporan lengkap. Retensi data dapat diatur sesuai kebijakan organisasi Anda,
           sejalan dengan prinsip perlindungan data pribadi yang berlaku di Indonesia.
         </Body>
-        <ul className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        </div>
+        <ul className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:mt-0 lg:flex-col">
           <Badge icon={Lock} label="Enkripsi ujung ke ujung" />
           <Badge icon={ShieldCheck} label="Kontrol akses berbasis peran" />
           <Badge icon={History} label="Kebijakan retensi data yang dapat diatur" />
         </ul>
+        </div>
       </Section>
 
       <Section id="konsultasi">
+        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-14">
+        <div>
         <Eyebrow>Mulai dengan konsultasi</Eyebrow>
         <Headline>
           Konsultasikan lebih dulu, <Accent>tiga sesi gratis sebelum Anda memutuskan.</Accent>
@@ -477,7 +534,9 @@ export function LandingSections() {
           Apabila Anda belum yakin instrumen atau paket mana yang paling sesuai, tim kami siap membantu
           melalui tiga sesi konsultasi gratis. Kebutuhan dapat disesuaikan dengan kemampuan organisasi Anda.
         </Body>
-        <ul className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        </div>
+        <div className="lg:flex lg:flex-col lg:items-start">
+        <ul className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:mt-0 lg:flex-col">
           <Badge icon={MessageCircle} label="3 kali konsultasi gratis" />
           <Badge icon={Sparkles} label="Kebutuhan disesuaikan dengan kemampuan" />
         </ul>
@@ -486,9 +545,17 @@ export function LandingSections() {
             Konsultasi Gratis
           </a>
         </div>
+        </div>
+        </div>
       </Section>
 
-      <Section id="mulai" dark center watermark="#C1272D">
+      <Section
+        id="mulai"
+        dark
+        center
+        watermark="#C1272D"
+        footer={<HomeFooter />}
+      >
         <Headline as="h2" dark center>
           Siap menata proses asesmen Anda? <Accent dark>Mulai sekarang, gratis.</Accent>
         </Headline>
@@ -503,7 +570,7 @@ export function LandingSections() {
             Konsultasi Gratis
           </a>
         </div>
-        <p className="font-display-home mt-10 text-xs tracking-wide text-[#C9C6BE]">
+        <p className="font-display-home mt-10 text-xs tracking-wide text-[#C9C6BE] lg:mt-5">
           ruangtes.theaim.id, bagian dari ekosistem theaim.id
         </p>
       </Section>

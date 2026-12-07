@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { HomeFooter } from "@/components/home/home-footer";
+import { HomeDeck } from "@/components/home/home-deck";
 import { HomeNav } from "@/components/home/home-nav";
 import { LandingSections } from "@/components/home/landing-sections";
 
@@ -48,9 +48,10 @@ export default function PublicPage() {
     <div className={`${plusJakarta.variable} ${inter.variable} home-root min-h-screen overflow-x-clip antialiased`}>
       <HomeNav />
       <main>
-        <LandingSections />
+        <HomeDeck>
+          <LandingSections />
+        </HomeDeck>
       </main>
-      <HomeFooter />
     </div>
   );
 }

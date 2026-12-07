@@ -214,3 +214,37 @@ ul.instruction-list li,
 .home-root :is(h1, h2, h3, h4, .font-display-home) {
   font-family: var(--font-home-display), "Plus Jakarta Sans", "Segoe UI", sans-serif;
 }
+
+@media (min-width: 1024px) {
+  html:has(.home-viewport),
+  body:has(.home-viewport) {
+    overflow: clip;
+  }
+
+  .home-viewport {
+    height: calc(100dvh - 4rem);
+    overflow: clip;
+  }
+
+  .home-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.48s cubic-bezier(0.65, 0, 0.16, 1);
+    will-change: transform;
+  }
+
+  .home-slide {
+    display: flex;
+    flex: 0 0 var(--home-slide-w, 100vw);
+    flex-direction: column;
+    width: var(--home-slide-w, 100vw);
+    height: calc(100dvh - 4rem);
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .home-track {
+    transition: none;
+  }
+}
