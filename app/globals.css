@@ -203,3 +203,48 @@ ul.instruction-list li,
   background: #93c5fd;
   border-radius: 9px;
 }
+
+/* Homepage only. Next font variables are set on .home-root. */
+.home-root {
+  font-family: var(--font-home-body), Inter, "Segoe UI", sans-serif;
+  background: #faf8f5;
+  color: #1c1c1c;
+}
+
+.home-root :is(h1, h2, h3, h4, .font-display-home) {
+  font-family: var(--font-home-display), "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
+@media (min-width: 1024px) {
+  html:has(.home-viewport),
+  body:has(.home-viewport) {
+    overflow: clip;
+  }
+
+  .home-viewport {
+    height: calc(100dvh - 4rem);
+    overflow: clip;
+  }
+
+  .home-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.48s cubic-bezier(0.65, 0, 0.16, 1);
+    will-change: transform;
+  }
+
+  .home-slide {
+    display: flex;
+    flex: 0 0 var(--home-slide-w, 100vw);
+    flex-direction: column;
+    width: var(--home-slide-w, 100vw);
+    height: calc(100dvh - 4rem);
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .home-track {
+    transition: none;
+  }
+}
