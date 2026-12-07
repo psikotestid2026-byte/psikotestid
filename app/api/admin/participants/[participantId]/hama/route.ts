@@ -61,13 +61,6 @@ export async function GET(
       WHERE tr.participant_id = ${participantId} AND LOWER(mt.code) = 'hama'
       LIMIT 1
     `;
-    const alerts = await sql`
-      SELECT flag_code, item_number, created_at, sent_at
-      FROM screening_alerts
-      WHERE participant_id = ${participantId}
-      ORDER BY id ASC
-    `;
-
     return NextResponse.json({
       success: true,
       form_label: HAMA_FORM_LABEL,
@@ -75,7 +68,6 @@ export async function GET(
       items: HAMA_ITEMS,
       options: HAMA_OPTIONS,
       result: results[0] || null,
-      alerts,
     });
   } catch (error: unknown) {
     console.error('GET HAM-A form error:', error);

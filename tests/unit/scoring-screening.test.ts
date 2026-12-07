@@ -20,7 +20,7 @@ import {
   isSrqCriticalSelection,
   SCREENING_DISCLAIMER,
   SRQ20_ITEMS,
-  applyCriticalSelfHarmFlags,
+  screeningWebModel,
 } from '@/lib/scoring/screening';
 
 function fill(count: number, value: string | number): Record<string, string | number> {
@@ -97,7 +97,7 @@ describe('HAM-A norms', () => {
 describe('SRQ-20', () => {
   it('puts 6 in sehat mental and 7 in kurang sehat mental', () => {
     expect(categorizeSrq(6).label).toBe('Sehat Mental');
-    expect(categorizeSrq(7).label).toBe('Kurang Sehat Mental');
+    expect(categorizeSrq(7).label).toBe('Butuh Dukungan Praktisi');
   });
 
   it('does not auto-zero a blank answer', () => {
@@ -124,7 +124,6 @@ describe('SRQ-20', () => {
       expect(scored.critical_self_harm).toBe(true);
       expect(scored.critical_flag).toBe('critical_self_harm');
       expect(scored.yes_items.map((item) => item.number)).toEqual([1, 17]);
-      expect(scored.referral_note).toBeNull();
     }
 
     const distressed = fill(SRQ20_ITEMS.length, 'TIDAK');
@@ -133,7 +132,7 @@ describe('SRQ-20', () => {
     if (!isIncompleteScore(referral)) {
       expect(referral.total).toBe(7);
       expect(referral.category).toBe('kurang_sehat_mental');
-      expect(referral.referral_note).toMatch(/asesmen lanjutan/);
+      expect(referral.category_label).toBe('Butuh Dukungan Praktisi');
       expect(referral.critical_self_harm).toBe(false);
     }
   });
@@ -175,14 +174,20 @@ describe('SRQ-20', () => {
     }
   });
 
-  it('keeps the red flag from the alert record even when the stored answer is no longer Ya', () => {
-    const results = applyCriticalSelfHarmFlags(
-      [{ participant_id: 9, test_code: 'srq20', scoring_data: { critical_self_harm: false, total: 1 } }],
-      [{ participant_id: 9, flag_code: 'critical_self_harm' }]
-    );
-    const scoring = results[0].scoring_data as unknown as { critical_self_harm: boolean; critical_item_number: number };
-    expect(scoring.critical_self_harm).toBe(true);
-    expect(scoring.critical_item_number).toBe(17);
+  it('keeps item 17 in the score but out of the report model', () => {
+    const answers = fill(SRQ20_ITEMS.length, 'YA');
+    const scored = calculateSrq20Score(answers);
+    expect(isIncompleteScore(scored)).toBe(false);
+    if (isIncompleteScore(scored)) return;
+    expect(scored.total).toBe(20);
+    expect(scored.critical_self_harm).toBe(true);
+    const model = screeningWebModel('srq20', scored);
+    const visible = JSON.stringify(model);
+    expect(model?.critical).toBe(false);
+    expect(model?.yesItems).toEqual([]);
+    expect(model?.referral).toBeNull();
+    expect(model?.headline).toContain('Butuh Dukungan Praktisi');
+    expect(visible).not.toMatch(/butir 17|FLAG|mengakhiri hidup|Kurang Sehat/i);
   });
 });
 

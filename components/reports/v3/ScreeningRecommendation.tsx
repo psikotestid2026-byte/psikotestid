@@ -22,11 +22,6 @@ export function ScreeningRecommendation({
           <Text style={[cardStyles.body, { marginTop: 3 }]}>{paragraph.text}</Text>
         </View>
       ))}
-      {model.criticalNote ? (
-        <View style={[cardStyles.card, cardStyles.plain, { borderTopColor: '#b91c1c' }]} wrap={false}>
-          <Text style={cardStyles.body}>{model.criticalNote}</Text>
-        </View>
-      ) : null}
       <View wrap={false}>
         <Text style={[cardStyles.body, { marginTop: 4 }]}>{model.cta}</Text>
         <Link src={consultWhatsAppUrl()} style={{ fontSize: 9, color: '#1d4ed8', marginTop: 4, textDecoration: 'underline' }}>

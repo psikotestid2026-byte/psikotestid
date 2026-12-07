@@ -70,7 +70,7 @@ const TESTS: SeedTest[] = [
   {
     code: 'srq20',
     name: 'Self-Reporting Questionnaire (SRQ-20)',
-    description: 'Skrining 20 butir Ya/Tidak untuk 30 hari terakhir. Butir 17 menyimpan flag kritis. Bukan diagnosis klinis.',
+    description: 'Skrining 20 butir Ya/Tidak untuk 30 hari terakhir. Bukan diagnosis klinis.',
     instructions: SRQ20_INSTRUCTION,
     administrationMode: 'self',
     formulaType: 'srq20_sum',

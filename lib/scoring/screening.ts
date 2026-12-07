@@ -10,8 +10,6 @@ export type ScreeningTestCode = (typeof SCREENING_TEST_CODES)[number];
 export const SCREENING_DISCLAIMER =
   'Hasil ini merupakan alat skrining tingkat keparahan gejala, bukan diagnosis klinis.';
 
-export const SRQ_REFERRAL_NOTE =
-  'Kategori Kurang Sehat Mental menunjukkan perlunya rujukan ke profesional untuk asesmen lanjutan.';
 
 export const CLINICIAN_PENDING_STATUS = 'Menunggu penilaian psikolog';
 
@@ -632,12 +630,12 @@ export const SRQ20_ITEMS: ScaleItem[] = SRQ_ROWS.map((text, index) => ({
 
 export const SRQ20_BANDS: readonly ScoreBand[] = [
   { max: 6, key: 'sehat_mental', label: 'Sehat Mental' },
-  { max: 20, key: 'kurang_sehat_mental', label: 'Kurang Sehat Mental' },
+  { max: 20, key: 'kurang_sehat_mental', label: 'Butuh Dukungan Praktisi' },
 ];
 
 /**
  * Symptom areas for pattern reading only. The official SRQ-20 result stays the
- * 0-20 total (Sehat Mental 0-6, Kurang Sehat Mental 7-20).
+ * 0-20 total (Sehat Mental 0-6, Butuh Dukungan Praktisi 7-20).
  *
  * Item mapping is the four-factor solution in Iacoponi E, Mari JJ. Reliability
  * and factor structure of the Portuguese version of Self-Reporting
@@ -675,7 +673,7 @@ export const SRQ20_SYMPTOM_AREAS = [
     key: 'depressive_thoughts',
     label: 'Pikiran depresif',
     items: [14, 15, 16, 17],
-    description: 'Pandangan negatif tentang peran, minat, dan harga diri, termasuk butir 17.',
+    description: 'Pandangan negatif tentang peran, minat, dan harga diri.',
   },
 ] as const;
 
@@ -684,6 +682,11 @@ export const SRQ20_UNASSIGNED_ITEMS = [3, 4, 5] as const;
 
 export const SRQ20_AREA_NOTE =
   'Pengelompokan mengikuti empat faktor Iacoponi dan Mari (1989). Butir 3, 4, dan 5 tidak masuk faktor tersebut. Kategori resmi tetap skor total. Tidak ada faktor cemas terpisah pada solusi ini.';
+
+/** Report and dashboard views omit this item. Scoring and the alert webhook still use it. */
+export function isHiddenSrqReportItem(testCode: string | null | undefined, orderNumber: unknown): boolean {
+  return String(testCode || '').trim().toLowerCase() === 'srq20' && Number(orderNumber) === SRQ_CRITICAL_ITEM_NUMBER;
+}
 
 export interface SrqSymptomAreaScore {
   key: string;
@@ -728,7 +731,6 @@ export interface SrqScore {
   critical_item_number: number | null;
   yes_items: SrqYesItem[];
   symptom_areas: SrqSymptomAreaScore[];
-  referral_note: string | null;
   disclaimer: string;
 }
 
@@ -776,7 +778,6 @@ export function calculateSrq20Score(answers: unknown): SrqScore | IncompleteScor
     critical_item_number: critical ? SRQ_CRITICAL_ITEM_NUMBER : null,
     yes_items: yesItems,
     symptom_areas: symptomAreas,
-    referral_note: category.key === 'kurang_sehat_mental' ? SRQ_REFERRAL_NOTE : null,
     disclaimer: SCREENING_DISCLAIMER,
   };
 }
@@ -833,11 +834,12 @@ export function screeningWebModel(code: string | null | undefined, scoring: unkn
     }
   }
 
-  const critical = normalized === 'srq20' && data.critical_self_harm === true;
-  const yesItems = normalized === 'srq20' && Array.isArray(data.yes_items) ? (data.yes_items as SrqYesItem[]) : [];
   if (normalized === 'srq20') {
     const storedAreas = Array.isArray(data.symptom_areas) ? (data.symptom_areas as SrqSymptomAreaScore[]) : null;
-    const areas = storedAreas && storedAreas.length > 0 ? storedAreas : scoreSrqSymptomAreas(yesItems.map((item) => item.number));
+    const storedYes = Array.isArray(data.yes_items)
+      ? (data.yes_items as SrqYesItem[]).map((item) => item.number)
+      : [];
+    const areas = storedAreas && storedAreas.length > 0 ? storedAreas : scoreSrqSymptomAreas(storedYes);
     for (const area of areas) {
       rows.push({
         label: area.label,
@@ -852,39 +854,16 @@ export function screeningWebModel(code: string | null | undefined, scoring: unkn
     title: SCREENING_TITLES[normalized],
     headline: `Skor ${scoreText} · ${data.category_label}`,
     rows,
-    yesItems,
+    yesItems: [],
     areaNote: normalized === 'srq20' ? SRQ20_AREA_NOTE : null,
-    critical,
+    critical: false,
     disclaimer: String(data.disclaimer || SCREENING_DISCLAIMER),
-    referral: typeof data.referral_note === 'string' && data.referral_note ? data.referral_note : null,
+    referral: null,
   };
-}
-
-/** Copies a stored critical flag onto SRQ scoring so reports stay marked after the answer changes. */
-export function applyCriticalSelfHarmFlags<T extends { participant_id?: unknown; test_code?: string | null; scoring_data?: object | null }>(
-  results: T[],
-  alerts: { participant_id?: unknown; flag_code?: string | null }[]
-): T[] {
-  const flagged = new Set(
-    alerts
-      .filter((alert) => String(alert.flag_code || '') === SRQ_CRITICAL_FLAG)
-      .map((alert) => String(alert.participant_id))
-  );
-  if (flagged.size === 0) return results;
-  return results.map((result) => {
-    const code = String(result.test_code || '').trim().toLowerCase();
-    if (code !== 'srq20' || !flagged.has(String(result.participant_id))) return result;
-    const scoring: Record<string, unknown> =
-      result.scoring_data && typeof result.scoring_data === 'object' ? { ...result.scoring_data } : {};
-    scoring.critical_self_harm = true;
-    scoring.critical_flag = SRQ_CRITICAL_FLAG;
-    scoring.critical_item_number = SRQ_CRITICAL_ITEM_NUMBER;
-    return { ...result, scoring_data: scoring };
-  });
 }
 
 export function screeningSummaryText(code: string | null | undefined, scoring: unknown): string | null {
   const model = screeningWebModel(code, scoring);
   if (!model) return null;
-  return model.critical ? `${model.headline} · FLAG KRITIS butir 17` : model.headline;
+  return model.headline;
 }

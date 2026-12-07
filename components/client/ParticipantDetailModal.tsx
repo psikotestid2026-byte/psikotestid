@@ -93,10 +93,7 @@ export function ParticipantDetailModal({ participant, onClose }: ParticipantDeta
             </div>
           </div>
 
-          <ScreeningResultCards
-            results={testResults}
-            alerts={testResults.some((result: any) => result?.scoring_data?.critical_self_harm) ? [{ flag_code: 'critical_self_harm' }] : []}
-          />
+          <ScreeningResultCards results={testResults} />
 
           {scoring ? (
             <>

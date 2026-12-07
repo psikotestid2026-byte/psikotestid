@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assessmentAgeText } from '@/lib/reportTemplateV3';
-import { buildScreeningRecommendation, SRQ_CRITICAL_SUPPORT_SENTENCE } from '@/lib/scoring/screeningRecommendation';
+import { buildScreeningRecommendation } from '@/lib/scoring/screeningRecommendation';
 import { CONSULT_WA_NUMBER, consultWhatsAppLabel } from '@/lib/site-config';
 import { planWelcomeNext, redirectForMissingOpening } from '@/lib/participantOpening';
 
@@ -36,7 +36,7 @@ describe('screening recommendation', () => {
       row('hama', 'sedang_parah', 'Sedang hingga parah (44%-54%)'),
       row('hama', 'parah', 'Parah (55%-100%)'),
       row('srq20', 'sehat_mental', 'Sehat Mental'),
-      row('srq20', 'kurang_sehat_mental', 'Kurang Sehat Mental'),
+      row('srq20', 'kurang_sehat_mental', 'Butuh Dukungan Praktisi'),
     ];
     for (const sample of cases) {
       const model = buildScreeningRecommendation([sample]);
@@ -45,18 +45,19 @@ describe('screening recommendation', () => {
       expect(text.length).toBeGreaterThan(40);
       expect(text).not.toMatch(/[—–]/);
       expect(model?.cta).toMatch(/theaim\.id/);
-      expect(model?.criticalNote).toBeNull();
     }
     expect(consultWhatsAppLabel()).toBe('WhatsApp: 0819-9955-4599 (wa.me/6281999554599)');
     expect(CONSULT_WA_NUMBER).toBe('6281999554599');
   });
 
-  it('adds a gentle support sentence when SRQ item 17 is flagged', () => {
+  it('keeps the second SRQ category calm and does not name a single item', () => {
     const model = buildScreeningRecommendation([
-      row('srq20', 'kurang_sehat_mental', 'Kurang Sehat Mental', { critical_self_harm: true }),
+      row('srq20', 'kurang_sehat_mental', 'Butuh Dukungan Praktisi', { critical_self_harm: true }),
     ]);
-    expect(model?.criticalNote).toBe(SRQ_CRITICAL_SUPPORT_SENTENCE);
-    expect(model?.criticalNote).not.toMatch(/\d{3,}/);
+    const text = model?.paragraphs[0].text || '';
+    expect(text).toContain('Butuh Dukungan Praktisi');
+    expect(text).toMatch(/dukungan/i);
+    expect(JSON.stringify(model)).not.toMatch(/butir 17|mengakhiri hidup|Kurang Sehat|FLAG/i);
     expect(model?.whatsappLabel).toContain('wa.me/6281999554599');
   });
 });

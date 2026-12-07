@@ -85,7 +85,6 @@ export default function ClinicianScorePage({ participantId }: { participantId: n
 
       <ScreeningResultCards
         results={data.result ? [{ id: 'hama', test_code: 'hama', scoring_data: data.result.scoring_data }] : []}
-        alerts={data.alerts || []}
       />
 
       <form

@@ -6,8 +6,6 @@ import {
   type SrqAlertWebhookEnv,
 } from '@/lib/srqAlertWebhook';
 
-export { applyCriticalSelfHarmFlags } from '@/lib/scoring/screening';
-
 /**
  * Stores one critical SRQ flag per participant and posts the owner webhook once.
  * A failed or unconfigured send leaves sent_at empty so a later attempt can finish it.

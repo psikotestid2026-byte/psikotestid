@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/Card';
 import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
-import { CLINICIAN_PENDING_STATUS, isClinicianAdministered, screeningSummaryText } from '@/lib/scoring/screening';
+import { CLINICIAN_PENDING_STATUS, isClinicianAdministered, isHiddenSrqReportItem, screeningSummaryText } from '@/lib/scoring/screening';
 import { Badge } from '@/components/ui/Badge';
 import { ActionPillLink } from '@/components/ui/Button';
 import {
@@ -34,7 +34,6 @@ interface ParticipantDetailViewProps {
 export function ParticipantDetailView({ participantData, participantId }: ParticipantDetailViewProps) {
   const candidate = participantData?.participant || {};
   const currentTestResults = participantData?.current_test_results || [];
-  const screeningAlerts = participantData?.screening_alerts || [];
   const assignedTests = participantData?.assigned_tests || [];
   const pendingClinician = assignedTests.filter((test: any) => {
     if (!isClinicianAdministered(test)) return false;
@@ -228,11 +227,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                       ) : (
                         <div className="space-y-1">
                           {results.map((r: any, rIdx: number) => {
-                            const flagThisSrq =
-                              String(r.test_code || '').toLowerCase() === 'srq20' &&
-                              Number(item.participant_id) === Number(candidate.id) &&
-                              screeningAlerts.some((alert: any) => alert.flag_code === 'critical_self_harm');
-                            const sc = flagThisSrq ? { ...(r.scoring_data || {}), critical_self_harm: true } : r.scoring_data;
+                            const sc = r.scoring_data;
                             let labelStr = '';
                             let isDone = false;
 
@@ -285,7 +280,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
         </div>
       </div>
 
-      <ScreeningResultCards results={currentTestResults} alerts={screeningAlerts} />
+      <ScreeningResultCards results={currentTestResults} />
       {pendingClinician.length > 0 ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           {pendingClinician.map((test: any) => (
@@ -378,6 +373,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                       {questions.length > 0 ? (
                         <div className="divide-y divide-slate-100">
                           {questions.map((q: any, qIdx: number) => {
+                            if (isHiddenSrqReportItem(tr.test_code, q.order_number ?? qIdx + 1)) return null;
                             const keyZero = String(qIdx);
                             const keyOrder = String(q.order_number ?? qIdx + 1);
                             const rawAns = rawAnswers[keyZero] !== undefined ? rawAnswers[keyZero] : rawAnswers[keyOrder];
