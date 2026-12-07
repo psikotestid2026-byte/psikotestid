@@ -5,6 +5,7 @@ import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { sql } from '@/lib/neon';
 import { requireParticipantAccess } from '@/lib/authGuards';
 import { DiscScoreResult } from '@/lib/scoring/disc';
+import { PdfCandidateInfo } from '@/components/reports/PdfCandidateInfo';
 
 const styles = StyleSheet.create({
   page: {
@@ -161,27 +162,8 @@ export function DiscPdfDocument({
           <Text style={styles.subtitle}>RuangTes Enterprise · Laporan Asesmen Kepribadian</Text>
         </View>
 
-        {/* Participant Info */}
-        <View style={styles.metaContainer}>
-          <View style={styles.metaCol}>
-            <Text style={styles.label}>Nama Peserta</Text>
-            <Text style={styles.value}>{participant.full_name}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.label}>Email</Text>
-            <Text style={styles.value}>{participant.email}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.label}>Sesi Tes (Campaign)</Text>
-            <Text style={styles.value}>{participant.campaign_title || '-'}</Text>
-          </View>
-          <View style={styles.metaCol}>
-            <Text style={styles.label}>Tanggal Asesmen</Text>
-            <Text style={styles.value}>
-              {new Date(participant.created_at || Date.now()).toLocaleDateString('id-ID')}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.title}>{participant.full_name || 'Kandidat'}</Text>
+        <PdfCandidateInfo participant={participant} />
 
         {/* Profile Result Box */}
         <View style={styles.summaryBox}>
@@ -326,10 +308,14 @@ export async function GET(
     }
 
     const resultRows = await sql`
-      SELECT tr.*, p.full_name, p.email, c.title as campaign_title
+      SELECT tr.*, p.full_name, p.email, p.phone_number, p.position, p.date_of_birth, p.city, p.status,
+             p.started_at, p.completed_at,
+             COALESCE(NULLIF(BTRIM(p.company_name), ''), cust.company_name) AS company_name,
+             c.title as campaign_title
       FROM test_results tr
       JOIN participants p ON tr.participant_id = p.id
       JOIN campaigns c ON p.campaign_id = c.id
+      JOIN customers cust ON c.customer_id = cust.id
       WHERE tr.id = ${resultId}
       LIMIT 1
     `;

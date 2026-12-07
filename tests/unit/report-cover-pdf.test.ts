@@ -42,6 +42,7 @@ const baseParticipant = {
   phone_number: '081234567890',
   position: 'Supervisor Operasional',
   date_of_birth: '1996-12-20',
+  city: 'Bandung',
   company_name: 'PT Contoh',
   curriculum_name: 'KURIKULUM-SENTINEL',
   campaign_title: 'SESI-UJIAN-SENTINEL',
@@ -72,17 +73,24 @@ describe('participant report candidate block', () => {
   ] as const)('renders %s hideRecommendation=%s without kurikulum or sesi ujian', async (mode, hide) => {
     const text = await renderReport(mode, hide);
     expect(text).toContain('INFORMASI KANDIDAT');
+    expect(text).toContain('NAMA');
+    expect(text).toContain('Sari Wulandari');
     expect(text).toContain('NO. TELEPON');
     expect(text).toContain('081234567890');
-    expect(text).toContain('POSISI (LEVEL POSISI)');
+    expect(text).toContain('POSISI');
     expect(text).toContain('Supervisor Operasional');
+    expect(text).toContain('TANGGAL LAHIR');
+    expect(text).toMatch(/20\s+Desember\s+1996/);
+    expect(text).toContain('KOTA DOMISILI');
+    expect(text).toContain('Bandung');
+    expect(text).toContain('PERUSAHAAN');
+    expect(text).toContain('PT Contoh');
+    expect(text).toContain('EMAIL');
     expect(text).toContain('USIA');
     expect(text).toMatch(/29\s+tahun/);
     expect(text).toContain('TANGGAL ASESMEN');
     expect(text).toMatch(/16\s+Oktober 2026/);
     expect(text.toUpperCase()).toContain('ASESMEN PSIKOLOGI');
-    expect(text).not.toContain('1996');
-    expect(text).not.toContain('Desember');
     expect(text.toLowerCase()).not.toMatch(/psikotes|psikotest/);
     expect(text.toLowerCase()).not.toMatch(/ujian/);
     expect(text).not.toContain('Kurikulum');

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { isHiddenSrqReportItem } from '@/lib/scoring/screening';
+import { PdfCandidateInfo } from '@/components/reports/PdfCandidateInfo';
+import { participantCompanyName } from '@/lib/reportTemplateV3';
 
 const theme = {
   primary: '#1e293b',       // slate-800
@@ -218,50 +220,13 @@ export function ParticipantAnswersPdfDocument({
             </Text>
           </View>
           <View style={styles.metaRight}>
-            <Text style={styles.metaCompany}>{participant.company_name || 'PsikoTest.id Enterprise'}</Text>
+            <Text style={styles.metaCompany}>{participantCompanyName(participant) || 'PsikoTest.id Enterprise'}</Text>
             <Text style={styles.subtitle}>{printDate}</Text>
           </View>
         </View>
 
-        {/* Candidate Information Card */}
-        <View style={styles.candidateCard}>
-          <View style={styles.candidateRow}>
-            <View style={styles.candidateCol}>
-              <Text style={styles.candidateLabel}>Nama Lengkap Kandidat</Text>
-              <Text style={styles.candidateValue}>{participant.full_name || '-'}</Text>
-            </View>
-            <View style={styles.candidateCol}>
-              <Text style={styles.candidateLabel}>Email / Username Akun</Text>
-              <Text style={styles.candidateValue}>{participant.email || participant.username || '-'}</Text>
-            </View>
-          </View>
-
-          <View style={styles.candidateRow}>
-            <View style={styles.candidateCol}>
-              <Text style={styles.candidateLabel}>Jabatan / Posisi</Text>
-              <Text style={styles.candidateValue}>{participant.position || '-'}</Text>
-            </View>
-            <View style={styles.candidateCol}>
-              <Text style={styles.candidateLabel}>Unit Kerja / Cabang</Text>
-              <Text style={styles.candidateValue}>{participant.unit_work || '-'}</Text>
-            </View>
-          </View>
-
-          <View style={[styles.candidateRow, { marginBottom: 0 }]}>
-            <View style={styles.candidateCol}>
-              <Text style={styles.candidateLabel}>Nama Sesi Asesmen (Campaign)</Text>
-              <Text style={styles.candidateValue}>{participant.campaign_title || '-'}</Text>
-            </View>
-            <View style={styles.candidateCol}>
-              <Text style={styles.candidateLabel}>Waktu Selesai Pengerjaan</Text>
-              <Text style={styles.candidateValue}>
-                {participant.completed_at
-                  ? new Date(participant.completed_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-                  : '-'}
-              </Text>
-            </View>
-          </View>
-        </View>
+        <Text style={styles.title}>{participant.full_name || 'Kandidat'}</Text>
+        <PdfCandidateInfo participant={participant} />
 
         {/* Iteration over Each Test Result */}
         {testResults.map((tr: any) => {

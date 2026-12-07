@@ -10,7 +10,7 @@ interface WelcomeStageProps {
   brandColor: string;
   sessionUser?: any;
   clinicianTests?: any[];
-  /** Mandatory-bundle participants are pre-registered by HR, so no biodata form is shown. */
+  /** Label for a participant who already has a row. Data Diri still opens once before the first question. */
   ctaLabel?: string;
   isStarting?: boolean;
 }

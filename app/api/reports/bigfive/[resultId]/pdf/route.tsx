@@ -21,10 +21,14 @@ export async function GET(
     }
 
     const resultRows = await sql`
-      SELECT tr.*, p.full_name, p.email, c.title as campaign_title
+      SELECT tr.*, p.full_name, p.email, p.phone_number, p.position, p.date_of_birth, p.city, p.status,
+             p.started_at, p.completed_at,
+             COALESCE(NULLIF(BTRIM(p.company_name), ''), cust.company_name) AS company_name,
+             c.title as campaign_title
       FROM test_results tr
       JOIN participants p ON tr.participant_id = p.id
       JOIN campaigns c ON p.campaign_id = c.id
+      JOIN customers cust ON c.customer_id = cust.id
       WHERE tr.id = ${resultId}
       LIMIT 1
     `;

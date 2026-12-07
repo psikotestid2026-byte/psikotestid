@@ -120,7 +120,9 @@ export async function getParticipantFullDetails(participantId: number) {
            p.created_at, p.username, p.employee_id, p.position, p.unit_work, p.education,
            p.employment_status, p.job_level_code, p.scoring_status, p.recommendation_status,
            p.system_recommendation_status, p.recommendation_score, p.assessor_override, p.assessor_notes,
-           c.title as campaign_title, c.customer_id, cust.company_name
+           p.city,
+           c.title as campaign_title, c.customer_id,
+           COALESCE(NULLIF(BTRIM(p.company_name), ''), cust.company_name) AS company_name
     FROM participants p
     JOIN campaigns c ON p.campaign_id = c.id
     JOIN customers cust ON c.customer_id = cust.id

@@ -70,7 +70,7 @@ export default async function AssessmentPage({ params }: { params: Promise<{ cam
     };
 
     const pRows = await sql`
-      SELECT id, full_name, email, status, phone_number, nik, reset_count, position, date_of_birth, job_level_code
+      SELECT id, full_name, email, status, phone_number, nik, reset_count, position, company_name, date_of_birth, city, profile_confirmed_at, job_level_code
       FROM participants
       WHERE campaign_id = ${campaignId} AND LOWER(email) = ${session.user.email.toLowerCase()}
       LIMIT 1
