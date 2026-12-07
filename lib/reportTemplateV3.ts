@@ -197,6 +197,10 @@ const SUMMARY_TITLES: Record<string, string> = {
   papi: 'PAPI Kostick',
   wpt: 'Tes Kognitif',
   msdt: 'Management Style Diagnostic Test',
+  bat23: 'Burnout Assessment Tool (BAT-23)',
+  dass42: 'Depression Anxiety Stress Scales (DASS-42)',
+  hama: 'Hamilton Anxiety Rating Scale (HAM-A)',
+  srq20: 'Self-Reporting Questionnaire (SRQ-20)',
 };
 
 const SUMMARY_ICONS: Record<string, string> = {
@@ -210,6 +214,10 @@ const SUMMARY_ICONS: Record<string, string> = {
   enneagram: 'E',
   msai: 'S',
   ist: 'I',
+  bat23: 'B',
+  dass42: 'D',
+  hama: 'H',
+  srq20: 'S',
 };
 
 export function summaryTitle(code: string | null | undefined, testName?: string | null): string {

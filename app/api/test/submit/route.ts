@@ -6,6 +6,7 @@ import { getAssessmentSecret, verifyAssessmentToken } from '@/lib/assessmentToke
 import { runScoringWithFallback } from '@/lib/participantScoring';
 import { getBundleCompletion, loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { getRequiredTestsForParticipant } from '@/lib/requiredTests';
+import { isIncompleteScore } from '@/lib/scoring/screening';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -51,6 +52,14 @@ async function calculateScoring(code: string, testId: number, answers: any): Pro
       `;
       return calculateIstScoreFromQuestions(input, questions as any);
     }
+    case 'bat23':
+      return (await import('@/lib/scoring/screening')).calculateBat23Score(input);
+    case 'dass42':
+      return (await import('@/lib/scoring/screening')).calculateDass42Score(input);
+    case 'hama':
+      return (await import('@/lib/scoring/screening')).calculateHamaScore(input);
+    case 'srq20':
+      return (await import('@/lib/scoring/screening')).calculateSrq20Score(input);
     default:
       return null;
   }
@@ -222,7 +231,17 @@ export async function POST(req: Request) {
       }
     }
 
+    if (testCode === 'hama' && !isAdmin) {
+      return NextResponse.json(
+        { error: 'Instrumen ini menunggu penilaian psikolog dan tidak diisi oleh kandidat.' },
+        { status: 400 }
+      );
+    }
+
     const scoringData = testCode ? await calculateScoring(testCode, testId, answers) : null;
+    if (isIncompleteScore(scoringData)) {
+      return NextResponse.json({ error: scoringData.error, missing: scoringData.missing }, { status: 400 });
+    }
     const finalScoringData = scoringData || {
       completed: true,
       total_answers: Object.keys(answers || {}).length,
@@ -235,6 +254,17 @@ export async function POST(req: Request) {
       ON CONFLICT (participant_id, test_id)
       DO UPDATE SET raw_answers = ${answers || {}}, scoring_data = ${JSON.stringify(finalScoringData)}::jsonb
     `;
+
+    if (testCode === 'srq20' && (finalScoringData as { critical_self_harm?: boolean }).critical_self_harm) {
+      after(async () => {
+        try {
+          const { recordSrqCriticalAlert } = await import('@/lib/screeningAlerts');
+          await recordSrqCriticalAlert(participantId);
+        } catch (err) {
+          console.error('SRQ alert backup failed:', err);
+        }
+      });
+    }
 
     return NextResponse.json({
       success: true,

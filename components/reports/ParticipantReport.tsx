@@ -6,6 +6,8 @@ import { calculateMsdtScore } from '@/lib/scoring/msdt';
 import { hydrateReportScores, normalizeTestCode, partitionReportResults } from '@/lib/combinedReport';
 import type { DiscReportDictionary } from '@/lib/scoring/discReportDictionary';
 import { isV3TestCode, orderDetailResults, showsClosingSection } from '@/lib/reportTemplateV3';
+import { isScreeningTestCode } from '@/lib/scoring/screening';
+import { ScreeningSection } from '@/components/reports/v3/ScreeningSection';
 import { ClosingBlock, CoverBlock } from '@/components/reports/v3/CoverAndClosing';
 import { FlowPage } from '@/components/reports/v3/ReportShell';
 import {
@@ -482,6 +484,9 @@ export function UniversalPdfDocument({
                 participantName={participant?.full_name}
               />
             );
+          }
+          if (isScreeningTestCode(code)) {
+            return <ScreeningSection key={pageKey} result={r} sectionNumber={idx + 1} />;
           }
           return <View key={pageKey}>{renderSpecificTestReport(r, idx, participant)}</View>;
         })}

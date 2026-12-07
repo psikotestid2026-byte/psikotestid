@@ -70,5 +70,6 @@ describe('assessment submit lock', () => {
     expect(planTimeExpiry({ ...running, timeLeft: 0, halted: true })).toBe('none');
     expect(planTimeExpiry({ ...running, timeLeft: 0, testCode: 'disc' })).toBe('warn');
     expect(planTimeExpiry({ ...running, timeLeft: 0, stage: 'instruction' })).toBe('none');
+    expect(planTimeExpiry({ ...running, timeLeft: 0, testCode: 'srq20', timed: false })).toBe('none');
   });
 });

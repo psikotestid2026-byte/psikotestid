@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/Card';
+import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
+import { CLINICIAN_PENDING_STATUS, isClinicianAdministered, screeningSummaryText } from '@/lib/scoring/screening';
 import { Badge } from '@/components/ui/Badge';
 import { ActionPillLink } from '@/components/ui/Button';
 import {
@@ -32,6 +34,12 @@ interface ParticipantDetailViewProps {
 export function ParticipantDetailView({ participantData, participantId }: ParticipantDetailViewProps) {
   const candidate = participantData?.participant || {};
   const currentTestResults = participantData?.current_test_results || [];
+  const screeningAlerts = participantData?.screening_alerts || [];
+  const assignedTests = participantData?.assigned_tests || [];
+  const pendingClinician = assignedTests.filter((test: any) => {
+    if (!isClinicianAdministered(test)) return false;
+    return !currentTestResults.some((result: any) => String(result.test_code || '').toLowerCase() === String(test.test_code || '').toLowerCase());
+  });
   const cumulativeHistory = participantData?.cumulative_history || [];
   const questionsByTest = participantData?.questions_by_test || {};
 
@@ -220,7 +228,11 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                       ) : (
                         <div className="space-y-1">
                           {results.map((r: any, rIdx: number) => {
-                            const sc = r.scoring_data;
+                            const flagThisSrq =
+                              String(r.test_code || '').toLowerCase() === 'srq20' &&
+                              Number(item.participant_id) === Number(candidate.id) &&
+                              screeningAlerts.some((alert: any) => alert.flag_code === 'critical_self_harm');
+                            const sc = flagThisSrq ? { ...(r.scoring_data || {}), critical_self_harm: true } : r.scoring_data;
                             let labelStr = '';
                             let isDone = false;
 
@@ -230,6 +242,9 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                               } else {
                                 labelStr = `${sc.dominantLabel} (${sc.dominantType})`;
                               }
+                              isDone = true;
+                            } else if (screeningSummaryText(r.test_code, sc)) {
+                              labelStr = screeningSummaryText(r.test_code, sc) || 'Selesai';
                               isDone = true;
                             } else if (sc?.score || sc?.wptScore) {
                               labelStr = `Skor: ${sc.score || sc.wptScore}`;
@@ -269,6 +284,17 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
           </table>
         </div>
       </div>
+
+      <ScreeningResultCards results={currentTestResults} alerts={screeningAlerts} />
+      {pendingClinician.length > 0 ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          {pendingClinician.map((test: any) => (
+            <p key={test.test_code}>
+              <span className="font-bold">{test.test_name}</span>: {CLINICIAN_PENDING_STATUS}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
       {/* SECTION B: HASIL JAWABAN LENGKAP SEMUA TES & SEMUA PERTANYAAN */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">

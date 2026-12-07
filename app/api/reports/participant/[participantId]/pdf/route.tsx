@@ -7,6 +7,7 @@ import { omitUnrequiredMsdtFromReport } from '@/lib/requiredTests';
 import { requireParticipantAccess } from '@/lib/authGuards';
 import { UniversalPdfDocument } from '@/components/reports/ParticipantReport';
 import { loadDiscReportDictionary } from '@/lib/loadDiscReportDictionary';
+import { applyCriticalSelfHarmFlags } from '@/lib/screeningAlerts';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -61,6 +62,13 @@ export async function GET(
       reportParticipant = stripped.participant;
       reportResults = stripped.results;
     }
+
+    const alerts = await sql`
+      SELECT participant_id, flag_code
+      FROM screening_alerts
+      WHERE participant_id = ${participantId}
+    `;
+    reportResults = applyCriticalSelfHarmFlags(reportResults as any[], alerts as any[]);
 
     const hideRecommendation = new URL(request.url).searchParams.get('hideRecommendation') === '1';
     const discDictionary = await loadDiscReportDictionary();

@@ -1,3 +1,4 @@
+import { screeningSummaryText } from '@/lib/scoring/screening';
 import { WPT_CATEGORIES } from '@/lib/scoring/wpt';
 
 /**
@@ -87,6 +88,8 @@ export function getResultSummary(
 ): string {
   if (!sc) return 'Selesai';
   const c = (code || '').toLowerCase();
+  const screening = screeningSummaryText(c, sc);
+  if (screening) return screening;
 
   if (c === 'bigfive' && sc.dimensions) {
     const parts = ['E', 'A', 'C', 'N', 'O']

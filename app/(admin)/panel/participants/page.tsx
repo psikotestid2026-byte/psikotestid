@@ -318,15 +318,20 @@ export default function ParticipantsAdminPage() {
 
                         {/* Action PDF Download Button */}
                         <td className="py-3.5 px-4 text-center">
-                          <ActionPillLink
-                            href={`/api/reports/participant/${p.id}/pdf`}
-                            target="_blank"
-                            rel="noreferrer"
-                            size="sm"
-                            icon={<Download className="w-3.5 h-3.5" />}
-                          >
-                            PDF Report
-                          </ActionPillLink>
+                          <div className="flex items-center justify-center gap-2">
+                            <ActionPillLink href={`/panel/participants/${p.id}`} size="sm">
+                              Skor klinisi
+                            </ActionPillLink>
+                            <ActionPillLink
+                              href={`/api/reports/participant/${p.id}/pdf`}
+                              target="_blank"
+                              rel="noreferrer"
+                              size="sm"
+                              icon={<Download className="w-3.5 h-3.5" />}
+                            >
+                              PDF Report
+                            </ActionPillLink>
+                          </div>
                         </td>
                       </tr>
                     );

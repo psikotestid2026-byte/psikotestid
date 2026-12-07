@@ -4,6 +4,7 @@ import React from 'react';
 import { sql } from '@/lib/neon';
 import { requireAdmin, requireCustomer } from '@/lib/authGuards';
 import { UniversalPdfDocument } from '@/components/reports/ParticipantReport';
+import { applyCriticalSelfHarmFlags } from '@/lib/screeningAlerts';
 import {
   BULK_PDF_MAX_DURATION_SECONDS,
   ESTIMATED_SECONDS_PER_PDF,
@@ -207,7 +208,13 @@ export async function GET(request: Request) {
       WHERE tr.participant_id = ANY(${ids}::bigint[])
       ORDER BY tr.id ASC
     `;
-    const grouped = groupResultsByParticipant(resultRows as { participant_id?: number | string | null }[]);
+    const alerts = await sql`
+      SELECT participant_id, flag_code
+      FROM screening_alerts
+      WHERE participant_id = ANY(${ids}::bigint[])
+    `;
+    const flaggedResults = applyCriticalSelfHarmFlags(resultRows as any[], alerts as any[]);
+    const grouped = groupResultsByParticipant(flaggedResults as { participant_id?: number | string | null }[]);
 
     const discDictionary = await loadDiscReportDictionary();
     const files: { name: string; data: Uint8Array }[] = [];
