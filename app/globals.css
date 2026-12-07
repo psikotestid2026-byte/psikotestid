@@ -203,3 +203,14 @@ ul.instruction-list li,
   background: #93c5fd;
   border-radius: 9px;
 }
+
+/* Homepage only. Next font variables are set on .home-root. */
+.home-root {
+  font-family: var(--font-home-body), Inter, "Segoe UI", sans-serif;
+  background: #faf8f5;
+  color: #1c1c1c;
+}
+
+.home-root :is(h1, h2, h3, h4, .font-display-home) {
+  font-family: var(--font-home-display), "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
