@@ -55,12 +55,15 @@ async function listParticipants(customerId: number, campaignId: number | null, o
         p.full_name,
         p.email,
         p.phone_number,
+        p.position,
+        p.date_of_birth,
+        p.city,
         p.status,
         p.started_at,
         p.completed_at,
         p.created_at,
         c.title AS campaign_title,
-        cust.company_name,
+        COALESCE(NULLIF(BTRIM(p.company_name), ''), cust.company_name) AS company_name,
         cust.logo_url
       FROM participants p
       JOIN campaigns c ON p.campaign_id = c.id
@@ -79,12 +82,15 @@ async function listParticipants(customerId: number, campaignId: number | null, o
       p.full_name,
       p.email,
       p.phone_number,
+      p.position,
+      p.date_of_birth,
+      p.city,
       p.status,
       p.started_at,
       p.completed_at,
       p.created_at,
       c.title AS campaign_title,
-      cust.company_name,
+      COALESCE(NULLIF(BTRIM(p.company_name), ''), cust.company_name) AS company_name,
       cust.logo_url
     FROM participants p
     JOIN campaigns c ON p.campaign_id = c.id

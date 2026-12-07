@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Download, BrainCircuit, User, Mail, Calendar, CheckCircle, AlertTriangle } from 'lucide-react';
+import { X, Download, BrainCircuit, AlertTriangle } from 'lucide-react';
 import { ActionPillLink, Button } from '@/components/ui/Button';
 import { DiscThreeCharts } from '@/components/reports/DiscCharts';
 import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
+import { CandidateInfoList } from '@/components/reports/CandidateInfoList';
 import { DiscScoreResult } from '@/lib/scoring/disc';
 
 interface ParticipantDetailModalProps {
@@ -71,27 +72,7 @@ export function ParticipantDetailModal({ participant, onClose }: ParticipantDeta
 
         {/* Modal Body */}
         <div className="p-6 md:p-8 overflow-y-auto space-y-6">
-          {/* Identity Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200/80 text-xs">
-            <div>
-              <div className="text-slate-400 font-medium flex items-center gap-1.5 mb-1"><User className="w-3.5 h-3.5" /> Nama</div>
-              <div className="font-bold text-slate-800">{participant.full_name}</div>
-            </div>
-            <div>
-              <div className="text-slate-400 font-medium flex items-center gap-1.5 mb-1"><Mail className="w-3.5 h-3.5" /> Email</div>
-              <div className="font-bold text-slate-800 truncate">{participant.email}</div>
-            </div>
-            <div>
-              <div className="text-slate-400 font-medium flex items-center gap-1.5 mb-1"><Calendar className="w-3.5 h-3.5" /> Tanggal</div>
-              <div className="font-bold text-slate-800">{new Date(participant.created_at || Date.now()).toLocaleDateString('id-ID')}</div>
-            </div>
-            <div>
-              <div className="text-slate-400 font-medium flex items-center gap-1.5 mb-1"><CheckCircle className="w-3.5 h-3.5" /> Status</div>
-              <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 inline-block">
-                {participant.status || 'COMPLETED'}
-              </span>
-            </div>
-          </div>
+          <CandidateInfoList participant={participant} />
 
           <ScreeningResultCards results={testResults} />
 

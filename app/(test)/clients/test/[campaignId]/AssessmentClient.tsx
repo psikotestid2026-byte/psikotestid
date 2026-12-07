@@ -33,12 +33,10 @@ import { CLINICIAN_PENDING_STATUS, isSrqCriticalSelection } from '@/lib/scoring/
 import {
   isInTestStage,
   birthDateInputValue,
-  isValidParticipantBirthDate,
-  isValidParticipantPhone,
-  isValidParticipantPosition,
   openingNeedsAnswers,
   planWelcomeNext,
   redirectForMissingOpening,
+  type StoredParticipantProfile,
 } from '@/lib/participantOpening';
 
 export default function AssessmentClient({ initialData }: { initialData: any }) {
@@ -72,10 +70,17 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
   const [email, setEmail] = useState(initialEmail);
   const [phoneNumber, setPhoneNumber] = useState(existingParticipant?.phone_number || '');
   const [position, setPosition] = useState(existingParticipant?.position || '');
+  const [companyName, setCompanyName] = useState(
+    existingParticipant?.company_name || customer?.company_name || ''
+  );
   const [dateOfBirth, setDateOfBirth] = useState(birthDateInputValue(existingParticipant?.date_of_birth));
+  const [city, setCity] = useState(existingParticipant?.city || '');
   const [storedPhone, setStoredPhone] = useState(existingParticipant?.phone_number || '');
   const [storedPosition, setStoredPosition] = useState(existingParticipant?.position || '');
+  const [storedCompany, setStoredCompany] = useState(existingParticipant?.company_name || '');
   const [storedBirthDate, setStoredBirthDate] = useState(existingParticipant?.date_of_birth || '');
+  const [storedCity, setStoredCity] = useState(existingParticipant?.city || '');
+  const [storedConfirmed, setStoredConfirmed] = useState(Boolean(existingParticipant?.profile_confirmed_at));
   const [nik, setNik] = useState(existingParticipant?.nik || '');
   const [resetCount, setResetCount] = useState(Number(existingParticipant?.reset_count ?? 0));
   const [boundReady, setBoundReady] = useState(false);
@@ -190,10 +195,15 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setEmail(owned.email || decision.email);
         setPhoneNumber(owned.phone_number || '');
         setPosition(owned.position || '');
+        setCompanyName(owned.company_name || customer?.company_name || '');
         setDateOfBirth(birthDateInputValue(owned.date_of_birth));
+        setCity(owned.city || '');
         setStoredPhone(owned.phone_number || '');
         setStoredPosition(owned.position || '');
+        setStoredCompany(owned.company_name || '');
         setStoredBirthDate(owned.date_of_birth || '');
+        setStoredCity(owned.city || '');
+        setStoredConfirmed(Boolean(owned.profile_confirmed_at));
         setNik(owned.nik || '');
         setResetCount(Number(owned.reset_count || 0));
         setCompletedTestIds(Array.isArray(data.completedTestIds) ? data.completedTestIds.map(Number) : []);
@@ -303,7 +313,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             setCurrentQ(0);
             setStage('instruction');
           } else if (parsed.stage && parsed.stage !== 'done' && parsed.stage !== 'welcome') {
-            setStage(parsed.stage);
+            setStage(parsed.stage === 'opening' ? 'biodata' : parsed.stage);
           }
           if (typeof parsed.timeLeft === 'number' && parsed.timeLeft > 0 && !behindServer) {
             setTimeLeft(parsed.timeLeft);
@@ -399,16 +409,25 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     }
   }, [existingParticipant, boundReady]);
 
+  const storedProfile = (): StoredParticipantProfile => ({
+    full_name: userName,
+    email,
+    phone_number: storedPhone,
+    position: storedPosition,
+    company_name: storedCompany,
+    date_of_birth: storedBirthDate,
+    city: storedCity,
+    profile_confirmed_at: storedConfirmed ? 'confirmed' : null,
+  });
+
   const openingRedirect =
     boundReady && !sessionHalt
       ? redirectForMissingOpening({
+          ...storedProfile(),
           status: existingParticipant?.status,
           stage,
           isBundle,
           hasParticipant: Boolean(participantId),
-          phone_number: storedPhone,
-          position: storedPosition,
-          date_of_birth: storedBirthDate,
         })
       : null;
   const stageForUi =
@@ -492,24 +511,60 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     );
   }
 
-  const continueAfterProfile = (phone: string, pos: string, birth: string) => {
-    setPhoneNumber(phone);
-    setPosition(pos);
-    setDateOfBirth(birthDateInputValue(birth));
-    setStoredPhone(phone);
-    setStoredPosition(pos);
-    setStoredBirthDate(birth);
+  const continueAfterProfile = (saved: {
+    phone: string;
+    position: string;
+    birthDate: string;
+    company: string;
+    city: string;
+    name?: string;
+    email?: string;
+  }) => {
+    if (saved.name) setUserName(saved.name);
+    if (saved.email) setEmail(saved.email);
+    setPhoneNumber(saved.phone);
+    setPosition(saved.position);
+    setCompanyName(saved.company);
+    setDateOfBirth(birthDateInputValue(saved.birthDate));
+    setCity(saved.city);
+    setStoredPhone(saved.phone);
+    setStoredPosition(saved.position);
+    setStoredCompany(saved.company);
+    setStoredBirthDate(saved.birthDate);
+    setStoredCity(saved.city);
+    setStoredConfirmed(true);
     if (tests.length === 0) {
       setStage('clinician_wait');
       return;
     }
-    if (!isInTestStage(stage)) setStage('instruction');
+    if (!isInTestStage(stage) || stage === 'biodata' || stage === 'opening') setStage('instruction');
   };
+
+  const profileInput = () => ({
+    fullName: userName,
+    email,
+    phoneNumber,
+    position,
+    dateOfBirth,
+    companyName,
+    city,
+  });
 
   const handleBiodataSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isStarting) return;
     try {
-      const res = await submitBiodata(campaign.id, userName, email, phoneNumber, nik, position, dateOfBirth);
+      const res = await submitBiodata(
+        campaign.id,
+        userName,
+        email,
+        phoneNumber,
+        nik,
+        position,
+        dateOfBirth,
+        companyName,
+        city
+      );
       if (!res.success) {
         if (res.error === 'ALREADY_COMPLETED') {
           setStage('already_completed');
@@ -531,7 +586,15 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       } else {
         boundParticipantRef.current = nextId;
       }
-      continueAfterProfile(res.phone || phoneNumber, res.position || position, res.birthDate || dateOfBirth);
+      continueAfterProfile({
+        phone: res.phone || phoneNumber,
+        position: res.position || position,
+        birthDate: res.birthDate || dateOfBirth,
+        company: res.company || companyName,
+        city: res.city || city,
+        name: res.name || userName,
+        email: res.email || email,
+      });
     } catch (err: any) {
       toast.error('Gagal mendaftar: ' + err.message);
     }
@@ -542,13 +605,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     if (!participantId || isStarting) return;
     setIsStarting(true);
     try {
-      const saved = await saveOpeningProfile(
-        participantId,
-        phoneNumber,
-        position,
-        dateOfBirth,
-        tokenRef.current || undefined
-      );
+      const saved = await saveOpeningProfile(participantId, profileInput(), tokenRef.current || undefined);
       if (!saved.success) {
         toast.error(saved.error || 'Gagal menyimpan data.');
         return;
@@ -557,17 +614,30 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setStage('already_completed');
         return;
       }
-      const started = await startBundleSession(participantId, tokenRef.current || undefined);
-      if (!started.success) {
-        toast.error(started.error);
-        setStage('opening');
-        return;
+      if (saved.assessmentToken) {
+        rememberBound(saved.assessmentToken, participantId, saved.name || userName, saved.email || email);
       }
-      if (started.alreadyCompleted) {
-        setStage('already_completed');
-        return;
+      if (isBundle) {
+        const started = await startBundleSession(participantId, tokenRef.current || undefined);
+        if (!started.success) {
+          toast.error(started.error);
+          setStage('biodata');
+          return;
+        }
+        if (started.alreadyCompleted) {
+          setStage('already_completed');
+          return;
+        }
       }
-      continueAfterProfile(saved.phone, saved.position, saved.birthDate);
+      continueAfterProfile({
+        phone: saved.phone,
+        position: saved.position,
+        birthDate: saved.birthDate,
+        company: saved.company,
+        city: saved.city,
+        name: saved.name,
+        email: saved.email,
+      });
     } catch (err: any) {
       toast.error('Gagal menyimpan data: ' + (err?.message || 'Terjadi kesalahan'));
     } finally {
@@ -581,8 +651,8 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       setStage('already_completed');
       return;
     }
-    if (openingNeedsAnswers({ phone_number: storedPhone, position: storedPosition, date_of_birth: storedBirthDate })) {
-      setStage('opening');
+    if (openingNeedsAnswers(storedProfile())) {
+      setStage('biodata');
       return;
     }
     setIsStarting(true);
@@ -590,7 +660,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
       const res = await startBundleSession(participantId, tokenRef.current || undefined);
       if (!res.success) {
         toast.error(res.error);
-        setStage('opening');
+        setStage('biodata');
         return;
       }
       if (res.alreadyCompleted) {
@@ -895,23 +965,21 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             tests={tests}
             onNext={() => {
               const next = planWelcomeNext({
+                ...storedProfile(),
                 isBundle,
                 hasParticipant: Boolean(participantId),
                 status: existingParticipant?.status,
-                phone_number: storedPhone,
-                position: storedPosition,
-                date_of_birth: storedBirthDate,
               });
               if (next === 'already_completed') {
                 setStage('already_completed');
                 return;
               }
-              if (next === 'opening') {
-                setStage('opening');
-                return;
-              }
               if (next === 'start_bundle') {
                 void handleBundleStart();
+                return;
+              }
+              if (next === 'continue') {
+                setStage('instruction');
                 return;
               }
               setStage('biodata');
@@ -924,33 +992,24 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
           />
         )}
         {(stageForUi === 'biodata' || stageForUi === 'opening') && (
-          <BiodataStage 
-            userName={userName} 
-            setUserName={setUserName} 
-            email={email} 
-            setEmail={setEmail} 
+          <BiodataStage
+            userName={userName}
+            setUserName={setUserName}
+            email={email}
+            setEmail={setEmail}
             phoneNumber={phoneNumber}
             setPhoneNumber={setPhoneNumber}
             position={position}
             setPosition={setPosition}
+            companyName={companyName}
+            setCompanyName={setCompanyName}
             dateOfBirth={dateOfBirth}
             setDateOfBirth={setDateOfBirth}
-            nik={nik}
-            setNik={setNik}
-            onSubmit={stageForUi === 'opening' ? handleOpeningSubmit : handleBiodataSubmit}
+            city={city}
+            setCity={setCity}
+            onSubmit={participantId ? handleOpeningSubmit : handleBiodataSubmit}
             brandColor={brandColor}
-            isGoogleVerified={Boolean(sessionUser?.email)}
-            showIdentity={stageForUi === 'biodata'}
-            phoneLocked={isValidParticipantPhone(storedPhone)}
-            positionLocked={isValidParticipantPosition(storedPosition)}
-            birthDateLocked={isValidParticipantBirthDate(storedBirthDate)}
-            submitLabel={
-              stageForUi === 'opening'
-                ? isInTestStage(stage)
-                  ? 'Simpan & Lanjutkan Asesmen'
-                  : 'Simpan & Mulai Asesmen'
-                : undefined
-            }
+            submitLabel="Simpan dan Lanjutkan"
             isSubmitting={isStarting}
           />
         )}

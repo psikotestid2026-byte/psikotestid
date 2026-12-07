@@ -12,7 +12,10 @@ type Participant = {
   email: string;
   phone_number: string | null;
   position: string | null;
+  company_name: string | null;
   date_of_birth: string | null;
+  city: string | null;
+  profile_confirmed_at: string | null;
   nik: string | null;
   status: string;
   started_at: string | null;
@@ -62,6 +65,15 @@ const harness = vi.hoisted(() => {
       return state.campaigns.filter((campaign) => campaign.id === Number(values[0]));
     }
 
+    if (q.includes('from participants') && q.includes('id <>')) {
+      const campaignId = Number(values[0]);
+      const email = String(values[1]).toLowerCase();
+      const excludeId = Number(values[2]);
+      return state.participants.filter(
+        (row) => row.campaign_id === campaignId && row.email.toLowerCase() === email && row.id !== excludeId
+      );
+    }
+
     if (q.includes('from participants') && q.includes('where campaign_id') && !q.includes('where id')) {
       const campaignId = Number(values[0]);
       const email = String(values[1]);
@@ -78,26 +90,35 @@ const harness = vi.hoisted(() => {
       });
     }
 
-    if (q.includes('update participants') && q.includes('full_name')) {
-      const [fullName, phone, position, birthDate, nik, id] = values;
+    if (q.includes('update participants') && q.includes('full_name') && q.includes('nik')) {
+      const [fullName, email, phone, position, company, birthDate, city, nik, id] = values;
       const row = state.participants.find((item) => item.id === Number(id));
       if (!row) return [];
       row.full_name = String(fullName);
+      row.email = String(email);
       row.phone_number = phone == null ? null : String(phone);
       row.position = position == null ? null : String(position);
+      row.company_name = company == null ? null : String(company);
       row.date_of_birth = birthDate == null ? null : String(birthDate);
+      row.city = city == null ? null : String(city);
       if (nik) row.nik = String(nik);
+      if (!row.profile_confirmed_at) row.profile_confirmed_at = 'confirmed';
       if (!row.started_at) row.started_at = 'started';
       return [];
     }
 
-    if (q.includes('update participants') && q.includes('phone_number') && q.includes("status <>")) {
-      const [phone, position, birthDate, id] = values;
+    if (q.includes('update participants') && q.includes('full_name') && q.includes('status <>')) {
+      const [fullName, email, phone, position, company, birthDate, city, id] = values;
       const row = state.participants.find((item) => item.id === Number(id) && item.status !== 'COMPLETED');
       if (!row) return [];
-      row.phone_number = String(phone);
-      row.position = String(position);
+      row.full_name = String(fullName);
+      row.email = String(email);
+      row.phone_number = phone == null ? null : String(phone);
+      row.position = position == null ? null : String(position);
+      row.company_name = company == null ? null : String(company);
       row.date_of_birth = birthDate == null ? null : String(birthDate);
+      row.city = city == null ? null : String(city);
+      if (!row.profile_confirmed_at) row.profile_confirmed_at = 'confirmed';
       return [{ id: row.id }];
     }
 
@@ -128,7 +149,7 @@ const harness = vi.hoisted(() => {
       return [];
     }
     if (q.includes('insert into participants')) {
-      const [campaignId, fullName, email, phone, position, birthDate, nik] = values;
+      const [campaignId, fullName, email, phone, position, company, birthDate, city, nik] = values;
       const row: Participant = {
         id: state.nextId++,
         campaign_id: Number(campaignId),
@@ -136,7 +157,10 @@ const harness = vi.hoisted(() => {
         email: String(email),
         phone_number: phone == null ? null : String(phone),
         position: position == null ? null : String(position),
+        company_name: company == null ? null : String(company),
         date_of_birth: birthDate == null ? null : String(birthDate),
+        city: city == null ? null : String(city),
+        profile_confirmed_at: 'confirmed',
         nik: nik == null ? null : String(nik),
         status: 'RUNNING',
         started_at: 'started',
@@ -167,7 +191,10 @@ function addParticipant(partial: Partial<Participant> & Pick<Participant, 'id' |
     full_name: 'Kandidat',
     phone_number: null,
     position: null,
+    company_name: null,
     date_of_birth: null,
+    city: null,
+    profile_confirmed_at: null,
     nik: null,
     status: 'RUNNING',
     started_at: null,
@@ -187,7 +214,7 @@ function tokenFor(row: Participant) {
 describe('open-mode registration', () => {
   beforeEach(() => harness.reset());
 
-  it('creates a participant only after a valid phone, position, and birth date, and reserves quota once', async () => {
+  it('creates a participant only after Data Diri is valid, and reserves quota once', async () => {
     const created = await submitBiodata(
       1,
       'Sari Wulandari',
@@ -195,20 +222,27 @@ describe('open-mode registration', () => {
       '+62 812-3456-7890',
       '',
       '  Supervisor   Operasional ',
-      '1990-05-15'
+      '1990-05-15',
+      ' PT Contoh ',
+      ' Bandung '
     );
     expect(created).toMatchObject({
       success: true,
       phone: '+6281234567890',
       position: 'Supervisor Operasional',
       birthDate: '1990-05-15',
+      company: 'PT Contoh',
+      city: 'Bandung',
     });
     expect(harness.state.participants).toHaveLength(1);
     expect(harness.state.participants[0]).toMatchObject({
       email: 'sari@example.com',
       phone_number: '+6281234567890',
       position: 'Supervisor Operasional',
+      company_name: 'PT Contoh',
       date_of_birth: '1990-05-15',
+      city: 'Bandung',
+      profile_confirmed_at: 'confirmed',
       status: 'RUNNING',
     });
     expect(harness.state.quotaWrites).toBe(1);
@@ -216,23 +250,29 @@ describe('open-mode registration', () => {
     expect(harness.state.quota).toBe(4);
   });
 
-  it('rejects invalid phones, a missing position, and a bad birth date before touching quota', async () => {
-    const badPhone = await submitBiodata(1, 'Sari', 'sari@example.com', '12345', '', 'Staf', '1990-05-15');
+  it('rejects an invalid phone, email, or birth date before touching quota, and allows a blank posisi', async () => {
+    const badPhone = await submitBiodata(1, 'Sari', 'sari@example.com', '12345', '', 'Staf', '1990-05-15', 'PT Contoh', 'Bandung');
     expect(badPhone).toMatchObject({ success: false });
-    const badPosition = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', '-', '1990-05-15');
-    expect(badPosition).toMatchObject({ success: false });
-    const letters = await submitBiodata(1, 'Sari', 'sari@example.com', '+08123456789', '', 'Staf', '1990-05-15');
+    const blankPosition = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', '', '1990-05-15', 'PT Contoh', 'Bandung');
+    expect(blankPosition).toMatchObject({ success: true, position: '' });
+    harness.state.participants = [];
+    harness.state.quota = 5;
+    harness.state.quotaWrites = 0;
+    harness.state.ledger = 0;
+    const letters = await submitBiodata(1, 'Sari', 'bukan-email', '+08123456789', '', 'Staf', '1990-05-15', 'PT Contoh', 'Bandung');
     expect(letters).toMatchObject({ success: false });
-    const badBirth = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', 'Staf', '2020-06-01');
+    const badBirth = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', 'Staf', '2020-06-01', 'PT Contoh', 'Bandung');
     expect(badBirth).toMatchObject({ success: false });
-    const futureBirth = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', 'Staf', '2099-01-01');
+    const futureBirth = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', 'Staf', '2099-01-01', 'PT Contoh', 'Bandung');
     expect(futureBirth).toMatchObject({ success: false });
+    const missingCity = await submitBiodata(1, 'Sari', 'sari@example.com', '081234567890', '', 'Staf', '1990-05-15', 'PT Contoh', '');
+    expect(missingCity).toMatchObject({ success: false });
     expect(harness.state.participants).toHaveLength(0);
     expect(harness.state.quotaWrites).toBe(0);
     expect(harness.state.quota).toBe(5);
   });
 
-  it('prefills by keeping a stored phone and only writing the missing position', async () => {
+  it('lets a returning candidate edit the stored phone, posisi, company, and city', async () => {
     addParticipant({
       id: 7,
       campaign_id: 1,
@@ -250,18 +290,25 @@ describe('open-mode registration', () => {
       '+628000000000',
       '123',
       'Analis',
-      '2001-01-01'
+      '2001-01-01',
+      'PT Baru',
+      'Surabaya'
     );
     expect(updated).toMatchObject({
       success: true,
-      phone: '0812-3456-7890',
+      phone: '+628000000000',
       position: 'Analis',
-      birthDate: '1992-08-20',
+      birthDate: '2001-01-01',
+      company: 'PT Baru',
+      city: 'Surabaya',
     });
     expect(harness.state.participants[0]).toMatchObject({
-      phone_number: '0812-3456-7890',
+      phone_number: '+628000000000',
       position: 'Analis',
-      date_of_birth: '1992-08-20',
+      company_name: 'PT Baru',
+      date_of_birth: '2001-01-01',
+      city: 'Surabaya',
+      profile_confirmed_at: 'confirmed',
       started_at: 'started',
     });
     expect(harness.state.quotaWrites).toBe(0);
@@ -291,7 +338,7 @@ describe('open-mode registration', () => {
 describe('mandatory bundle login', () => {
   beforeEach(() => harness.reset());
 
-  it('requires the missing opening answers and then starts the session', async () => {
+  it('requires Data Diri once, then starts the bundle without asking again', async () => {
     const row = addParticipant({
       id: 20,
       campaign_id: 2,
@@ -306,49 +353,93 @@ describe('mandatory bundle login', () => {
     expect(blocked).toMatchObject({ success: false, code: 'OPENING_REQUIRED' });
     expect(row.started_at).toBeNull();
 
-    const missingBirth = await saveOpeningProfile(row.id, '081234567890', 'Jangan Timpa', '', token);
+    const missingBirth = await saveOpeningProfile(
+      row.id,
+      {
+        fullName: 'Budi Santoso',
+        email: 'budi@example.com',
+        phoneNumber: '081234567890',
+        position: '',
+        dateOfBirth: '',
+        companyName: 'PT Contoh',
+        city: 'Bandung',
+      },
+      token
+    );
     expect(missingBirth).toMatchObject({ success: false });
     expect(row.phone_number).toBeNull();
     expect(row.date_of_birth).toBeNull();
 
-    const saved = await saveOpeningProfile(row.id, '081234567890', 'Jangan Timpa', '1990-05-15', token);
+    const saved = await saveOpeningProfile(
+      row.id,
+      {
+        fullName: 'Budi Santoso',
+        email: 'budi@example.com',
+        phoneNumber: '081234567890',
+        position: '',
+        dateOfBirth: '1990-05-15',
+        companyName: 'PT Contoh',
+        city: 'Bandung',
+      },
+      token
+    );
     expect(saved).toMatchObject({
       success: true,
       alreadyCompleted: false,
       phone: '081234567890',
-      position: 'Staf Keuangan',
+      position: '',
       birthDate: '1990-05-15',
+      company: 'PT Contoh',
+      city: 'Bandung',
     });
-    expect(row.position).toBe('Staf Keuangan');
-    expect(row.date_of_birth).toBe('1990-05-15');
+    expect(row.position).toBeNull();
+    expect(row.full_name).toBe('Budi Santoso');
+    expect(row.profile_confirmed_at).toBe('confirmed');
 
     const started = await startBundleSession(row.id, token);
     expect(started).toEqual({ success: true, alreadyCompleted: false });
     expect(row.started_at).toBe('started');
   });
 
-  it('skips the questions when phone, position, and birth date are already stored', async () => {
+  it('saves an edit and does not ask again after confirmation', async () => {
     const row = addParticipant({
       id: 21,
       campaign_id: 2,
       email: 'citra@example.com',
       phone_number: '+6281234567890',
       position: 'Manajer Operasi',
+      company_name: 'PT Lama',
       date_of_birth: '1990-05-15',
+      city: 'Jakarta',
+      profile_confirmed_at: 'confirmed',
     });
     const token = tokenFor(row);
-    const saved = await saveOpeningProfile(row.id, '081200000000', 'Posisi Lain', '2001-01-01', token);
+    const startedBefore = await startBundleSession(row.id, token);
+    expect(startedBefore).toEqual({ success: true, alreadyCompleted: false });
+
+    const saved = await saveOpeningProfile(
+      row.id,
+      {
+        fullName: 'Citra',
+        email: 'citra@example.com',
+        phoneNumber: '081200000000',
+        position: 'Posisi Lain',
+        dateOfBirth: '2001-01-01',
+        companyName: 'PT Baru',
+        city: 'Surabaya',
+      },
+      token
+    );
     expect(saved).toMatchObject({
-      phone: '+6281234567890',
-      position: 'Manajer Operasi',
-      birthDate: '1990-05-15',
+      phone: '081200000000',
+      position: 'Posisi Lain',
+      birthDate: '2001-01-01',
+      company: 'PT Baru',
+      city: 'Surabaya',
     });
-    const started = await startBundleSession(row.id, token);
-    expect(started).toEqual({ success: true, alreadyCompleted: false });
-    expect(row.phone_number).toBe('+6281234567890');
-    expect(row.position).toBe('Manajer Operasi');
-    expect(row.date_of_birth).toBe('1990-05-15');
-    expect(row.started_at).toBe('started');
+    expect(row.phone_number).toBe('081200000000');
+    expect(row.position).toBe('Posisi Lain');
+    expect(row.city).toBe('Surabaya');
   });
 
   it('does not update or block a finished bundle participant who has no phone or position', async () => {
@@ -361,7 +452,19 @@ describe('mandatory bundle login', () => {
       status: 'COMPLETED',
     });
     const token = tokenFor(row);
-    const saved = await saveOpeningProfile(row.id, '081234567890', 'Staf', '1990-05-15', token);
+    const saved = await saveOpeningProfile(
+      row.id,
+      {
+        fullName: 'Lama',
+        email: 'lama@example.com',
+        phoneNumber: '081234567890',
+        position: 'Staf',
+        dateOfBirth: '1990-05-15',
+        companyName: 'PT Contoh',
+        city: 'Bandung',
+      },
+      token
+    );
     expect(saved).toMatchObject({ success: true, alreadyCompleted: true });
     const started = await startBundleSession(row.id, token);
     expect(started).toEqual({ success: true, alreadyCompleted: true });

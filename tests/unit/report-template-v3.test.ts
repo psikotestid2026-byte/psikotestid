@@ -263,6 +263,8 @@ describe('report v3 view model', () => {
         email: 'sari@example.com',
         phone_number: '081234567890',
         company_name: 'PT Contoh',
+        city: 'Bandung',
+        date_of_birth: '1996-12-20',
         curriculum_name: 'KURIKULUM-SENTINEL',
         campaign_title: 'SESI-UJIAN-SENTINEL',
         status: 'COMPLETED',
@@ -270,10 +272,13 @@ describe('report v3 view model', () => {
         completed_at: '2026-10-16T01:42:00.000Z',
       }).map((field) => [field.label, field.value])
     );
-    expect(fields['Nama kandidat']).toBeUndefined();
-    expect(fields['Email kandidat']).toBe('sari@example.com');
-    expect(fields['No. telepon']).toBe('081234567890');
-    expect(fields['Posisi (level posisi)']).toBe('-');
+    expect(fields.NAMA).toBe('Sari Wulandari');
+    expect(fields.Email).toBe('sari@example.com');
+    expect(fields['No. Telepon']).toBe('081234567890');
+    expect(fields.Posisi).toBe('-');
+    expect(fields['Tanggal Lahir']).toBe('20 Desember 1996');
+    expect(fields.Kota).toBe('Bandung');
+    expect(fields.Perusahaan).toBe('PT Contoh');
     expect(fields['Kurikulum']).toBeUndefined();
     expect(fields['Sesi ujian']).toBeUndefined();
     expect(JSON.stringify(fields)).not.toContain('KURIKULUM-SENTINEL');
@@ -281,7 +286,7 @@ describe('report v3 view model', () => {
     expect(fields.Status).toBe('Selesai');
     expect(fields['Mulai ujian']).toBeUndefined();
     expect(fields['Selesai ujian']).toBeUndefined();
-    expect(fields.Usia).toBe('-');
+    expect(fields.Usia).toBe('29 tahun');
     expect(fields['Tanggal Asesmen']).toBe('16 Oktober 2026');
     expect(JSON.stringify(fields).toLowerCase()).not.toContain('ujian');
   });

@@ -3,9 +3,9 @@ import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import {
   buildClosingContent,
   CATATAN_KETERBATASAN,
-  coverFields,
   reportValidationLine,
 } from '@/lib/reportTemplateV3';
+import { PdfCandidateInfo } from '@/components/reports/PdfCandidateInfo';
 import { IconHeading, SectionBlock, cardStyles, theme } from '@/components/reports/v3/ReportShell';
 
 const COVER = '#1d4ed8';
@@ -13,57 +13,19 @@ const CLOSE = '#0f172a';
 const CLOSE_SOFT = '#eef2f6';
 
 const styles = StyleSheet.create({
-  info: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginBottom: 8,
-  },
-  infoCell: {
-    width: '50%',
-    paddingVertical: 4,
-    paddingRight: 8,
-    borderBottomWidth: 0.4,
-    borderBottomColor: theme.line,
-  },
-  infoLabel: {
-    fontSize: 6.5,
-    color: theme.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  infoValue: { fontSize: 8.5, fontWeight: 'bold', color: theme.ink },
   dateLine: { fontSize: 10, color: theme.ink, marginTop: 12 },
   signSpace: { height: 78 },
   expert: { fontSize: 10, fontWeight: 'bold', color: '#1D1D1D' },
 });
 
 export function CoverBlock({ participant }: { participant: Record<string, any> }) {
-  const fields = coverFields(participant);
-
   return (
     <SectionBlock
       accent={COVER}
       kicker="Laporan Hasil Asesmen Psikologi"
       title={String(participant?.full_name || 'Kandidat')}
       subtitle="Laporan lengkap evaluasi talenta"
-      lead={
-        <View>
-          <Text style={cardStyles.sectionLabel}>Informasi Kandidat</Text>
-          <View style={styles.info}>
-            {fields.map((field) => (
-              <View key={field.label} style={styles.infoCell}>
-                <Text style={styles.infoLabel}>{field.label}</Text>
-                <Text style={styles.infoValue}>{field.value}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      }
+      lead={<PdfCandidateInfo participant={participant} />}
     />
   );
 }

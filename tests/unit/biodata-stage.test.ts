@@ -7,7 +7,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BiodataStage } from '@/components/assessment/BiodataStage';
 import { calendarDateInTimeZone, formatCalendarDateIso, type CalendarDate } from '@/lib/calendarDate';
-import { BIRTH_DATE_AGE_MESSAGE, BIRTH_DATE_FUTURE_MESSAGE, PHONE_REQUIRED_MESSAGE, POSITION_REQUIRED_MESSAGE } from '@/lib/participantOpening';
+import {
+  BIRTH_DATE_AGE_MESSAGE,
+  BIRTH_DATE_FUTURE_MESSAGE,
+  CITY_REQUIRED_MESSAGE,
+  EMAIL_INVALID_MESSAGE,
+  PHONE_REQUIRED_MESSAGE,
+} from '@/lib/participantOpening';
 
 function shiftJakartaDate(years: number, days: number): string {
   const today = calendarDateInTimeZone(new Date()) as CalendarDate;
@@ -27,42 +33,37 @@ afterEach(() => {
   while (cleanups.length) cleanups.pop()?.();
 });
 
-function mount(props: Record<string, unknown>) {
+function mount(props: Record<string, unknown> = {}) {
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root: Root = createRoot(host);
   const calls: Array<string> = [];
-  const state = {
-    phone: String(props.phoneNumber || ''),
-    position: String(props.position || ''),
-    birthDate: String(props.dateOfBirth || ''),
-  };
 
   function Harness() {
-    const [phone, setPhone] = useState(state.phone);
-    const [position, setPosition] = useState(state.position);
-    const [birthDate, setBirthDate] = useState(state.birthDate);
+    const [userName, setUserName] = useState(String(props.userName ?? 'Sari Wulandari'));
+    const [email, setEmail] = useState(String(props.email ?? 'sari@example.com'));
+    const [phone, setPhone] = useState(String(props.phoneNumber ?? ''));
+    const [position, setPosition] = useState(String(props.position ?? ''));
+    const [companyName, setCompanyName] = useState(String(props.companyName ?? 'PT Contoh'));
+    const [birthDate, setBirthDate] = useState(String(props.dateOfBirth ?? ''));
+    const [city, setCity] = useState(String(props.city ?? 'Bandung'));
     return createElement(BiodataStage, {
-      userName: 'Sari Wulandari',
-      setUserName: () => undefined,
-      email: 'sari@example.com',
-      setEmail: () => undefined,
-      nik: '',
-      setNik: () => undefined,
-      onSubmit: () => calls.push('submit'),
-      brandColor: '#0f766e',
-      isGoogleVerified: true,
-      showIdentity: true,
-      phoneLocked: false,
-      positionLocked: false,
-      birthDateLocked: false,
-      ...props,
+      userName,
+      setUserName,
+      email,
+      setEmail,
       phoneNumber: phone,
       setPhoneNumber: setPhone,
       position,
       setPosition,
+      companyName,
+      setCompanyName,
       dateOfBirth: birthDate,
       setDateOfBirth: setBirthDate,
+      city,
+      setCity,
+      onSubmit: () => calls.push('submit'),
+      brandColor: '#0f766e',
     });
   }
 
@@ -99,31 +100,38 @@ function submit(host: HTMLElement) {
   });
 }
 
-describe('opening form', () => {
-  it('shows phone and position for a new open-mode candidate and blocks an invalid phone', () => {
+describe('data diri form', () => {
+  it('shows every field, keeps posisi optional, and blocks an invalid phone or email', () => {
     const view = mount({});
+    expect(view.host.textContent).toContain('Data Diri');
+    expect(view.host.textContent).toContain('Anda');
+    expect(view.host.textContent).toContain('Posisi (jika ada)');
+    expect(view.host.textContent).toContain('Perusahaan');
+    expect(view.host.textContent).toContain('Kota');
     expect(view.host.textContent).toContain('No. Telepon');
-    expect(view.host.textContent).toContain('Posisi (Level Posisi)');
-    expect(view.host.textContent).toContain('Tanggal Lahir');
-    expect(view.host.textContent).toContain('Nama Lengkap');
-    expect(input(view.host, 'biodata-phone').readOnly).toBe(false);
-    expect(input(view.host, 'biodata-position').readOnly).toBe(false);
-    expect(input(view.host, 'biodata-birth-date').readOnly).toBe(false);
+    expect(input(view.host, 'biodata-position').required).toBe(false);
+    expect(input(view.host, 'biodata-name').required).toBe(true);
+    expect(input(view.host, 'biodata-email').readOnly).toBe(false);
 
     typeInto(input(view.host, 'biodata-phone'), '+08123456789');
-    typeInto(input(view.host, 'biodata-position'), 'Staf');
     typeInto(input(view.host, 'biodata-birth-date'), '1990-05-15');
     submit(view.host);
     expect(view.calls).toEqual([]);
     expect(view.host.textContent).toContain(PHONE_REQUIRED_MESSAGE);
 
     typeInto(input(view.host, 'biodata-phone'), '081234567890');
-    typeInto(input(view.host, 'biodata-position'), '-');
+    typeInto(input(view.host, 'biodata-email'), 'bukan-email');
     submit(view.host);
     expect(view.calls).toEqual([]);
-    expect(view.host.textContent).toContain(POSITION_REQUIRED_MESSAGE);
+    expect(view.host.textContent).toContain(EMAIL_INVALID_MESSAGE);
 
-    typeInto(input(view.host, 'biodata-position'), 'Supervisor Operasional');
+    typeInto(input(view.host, 'biodata-email'), 'sari@example.com');
+    typeInto(input(view.host, 'biodata-city'), '');
+    submit(view.host);
+    expect(view.calls).toEqual([]);
+    expect(view.host.textContent).toContain(CITY_REQUIRED_MESSAGE);
+
+    typeInto(input(view.host, 'biodata-city'), 'Bandung');
     typeInto(input(view.host, 'biodata-birth-date'), shiftJakartaDate(0, 1));
     submit(view.host);
     expect(view.calls).toEqual([]);
@@ -135,60 +143,28 @@ describe('opening form', () => {
     expect(view.host.textContent).toContain(BIRTH_DATE_AGE_MESSAGE);
 
     typeInto(input(view.host, 'biodata-birth-date'), '1990-05-15');
+    typeInto(input(view.host, 'biodata-position'), '');
     submit(view.host);
     expect(view.calls).toEqual(['submit']);
   });
 
-  it('prefills a stored phone and does not ask for it again', () => {
+  it('prefills stored data and still lets the participant edit it', () => {
     const view = mount({
       phoneNumber: '081234567890',
-      phoneLocked: true,
-      position: '',
-      positionLocked: false,
+      position: 'Analis SDM',
+      dateOfBirth: '1990-05-15',
+      companyName: 'PT Contoh',
+      city: 'Jakarta',
     });
     const phone = input(view.host, 'biodata-phone');
-    expect(phone.readOnly).toBe(true);
+    expect(phone.readOnly).toBe(false);
     expect(phone.value).toBe('081234567890');
-    expect(view.host.textContent).toContain('Sudah tersimpan');
-    expect(input(view.host, 'biodata-position').readOnly).toBe(false);
-
-    typeInto(input(view.host, 'biodata-position'), 'Analis SDM');
-    typeInto(input(view.host, 'biodata-birth-date'), '1990-05-15');
+    expect(input(view.host, 'biodata-position').value).toBe('Analis SDM');
+    expect(input(view.host, 'biodata-company').value).toBe('PT Contoh');
+    expect(input(view.host, 'biodata-city').value).toBe('Jakarta');
+    typeInto(input(view.host, 'biodata-city'), 'Surabaya');
     submit(view.host);
     expect(view.calls).toEqual(['submit']);
-  });
-
-  it('prefills a stored birth date and does not ask for it again', () => {
-    const view = mount({
-      phoneNumber: '081234567890',
-      phoneLocked: true,
-      position: 'Analis SDM',
-      positionLocked: true,
-      dateOfBirth: '1990-05-15',
-      birthDateLocked: true,
-    });
-    const birthDate = input(view.host, 'biodata-birth-date');
-    expect(birthDate.readOnly).toBe(true);
-    expect(birthDate.value).toBe('1990-05-15');
-    expect(view.host.textContent).toContain('Sudah tersimpan');
-    submit(view.host);
-    expect(view.calls).toEqual(['submit']);
-  });
-
-  it('hides identity fields for a mandatory-bundle participant', () => {
-    const view = mount({
-      showIdentity: false,
-      submitLabel: 'Simpan & Mulai Asesmen',
-      phoneLocked: false,
-      positionLocked: false,
-    });
-    expect(view.host.querySelector('#biodata-name')).toBeNull();
-    expect(view.host.querySelector('#biodata-email')).toBeNull();
-    expect(view.host.querySelector('#biodata-nik')).toBeNull();
-    expect(view.host.textContent).toContain('Data Sebelum Memulai');
-    expect(view.host.textContent).toContain('Tanggal Lahir');
-    expect(view.host.textContent).toContain('Simpan & Mulai Asesmen');
-    expect(view.host.textContent).toContain('tanggal lahir');
-    expect(view.host.textContent).toContain('tidak perlu diisi ulang');
+    expect(input(view.host, 'biodata-city').value).toBe('Surabaya');
   });
 });

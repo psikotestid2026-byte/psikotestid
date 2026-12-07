@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { BIG_FIVE_SECTION_TITLE, numberedSectionTitle } from '@/lib/reportSummary';
+import { PdfCandidateInfo } from '@/components/reports/PdfCandidateInfo';
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontFamily: 'Helvetica', backgroundColor: '#ffffff' },
@@ -66,26 +67,8 @@ export function BigFiveReportPage({
         <Text style={styles.subtitle}>RuangTes Enterprise · Laporan Asesmen Kepribadian</Text>
       </View>
 
-      <View style={styles.metaContainer}>
-        <View style={styles.metaCol}>
-          <Text style={styles.label}>Nama Peserta</Text>
-          <Text style={styles.value}>{participant.full_name}</Text>
-        </View>
-        <View style={styles.metaCol}>
-          <Text style={styles.label}>Email</Text>
-          <Text style={styles.value}>{participant.email}</Text>
-        </View>
-        <View style={styles.metaCol}>
-          <Text style={styles.label}>Sesi Tes</Text>
-          <Text style={styles.value}>{participant.campaign_title || '-'}</Text>
-        </View>
-        <View style={styles.metaCol}>
-          <Text style={styles.label}>Tanggal</Text>
-          <Text style={styles.value}>
-            {new Date(participant.created_at || Date.now()).toLocaleDateString('id-ID')}
-          </Text>
-        </View>
-      </View>
+      <Text style={styles.title}>{participant.full_name || 'Kandidat'}</Text>
+      <PdfCandidateInfo participant={participant} />
 
       <Text style={styles.sectionTitle}>Visualisasi Profil 5 Dimensi</Text>
       <View style={styles.chartContainer}>
