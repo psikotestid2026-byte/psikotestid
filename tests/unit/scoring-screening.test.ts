@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { renderScreeningMigrationSql } from '@/db/screeningSeedSql';
 import {
   BAT23_ITEMS,
+  scoreSrqSymptomAreas,
+  SRQ20_SYMPTOM_AREAS,
+  SRQ20_UNASSIGNED_ITEMS,
   calculateBat23Score,
   calculateDass42Score,
   calculateHamaScore,
@@ -132,6 +135,43 @@ describe('SRQ-20', () => {
       expect(referral.category).toBe('kurang_sehat_mental');
       expect(referral.referral_note).toMatch(/asesmen lanjutan/);
       expect(referral.critical_self_harm).toBe(false);
+    }
+  });
+
+  it('groups Ya answers with the Iacoponi and Mari factors and leaves 3, 4, and 5 unassigned', () => {
+    const covered = SRQ20_SYMPTOM_AREAS.flatMap((area) => [...area.items]);
+    expect(new Set(covered).size).toBe(covered.length);
+    expect([...covered].sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 20 }, (_, index) => index + 1).filter((item) => !SRQ20_UNASSIGNED_ITEMS.includes(item as 3 | 4 | 5))
+    );
+    expect(SRQ20_SYMPTOM_AREAS.map((area) => area.key)).toEqual([
+      'depressive_mood',
+      'somatic',
+      'decreased_energy',
+      'depressive_thoughts',
+    ]);
+    expect(SRQ20_SYMPTOM_AREAS.some((area) => area.label.toLowerCase() === 'cemas')).toBe(false);
+
+    const none = scoreSrqSymptomAreas([]);
+    expect(none.map((area) => area.yes)).toEqual([0, 0, 0, 0]);
+    expect(none.find((area) => area.key === 'decreased_energy')?.item_count).toBe(6);
+
+    const mood = scoreSrqSymptomAreas([6, 9, 10]);
+    expect(mood.find((area) => area.key === 'depressive_mood')).toMatchObject({ yes: 3, item_count: 3 });
+    expect(mood.filter((area) => area.key !== 'depressive_mood').every((area) => area.yes === 0)).toBe(true);
+
+    const answers = fill(SRQ20_ITEMS.length, 'TIDAK');
+    answers['16'] = 'YA';
+    answers['2'] = 'YA';
+    answers['3'] = 'YA';
+    const scored = calculateSrq20Score(answers);
+    expect(isIncompleteScore(scored)).toBe(false);
+    if (!isIncompleteScore(scored)) {
+      expect(scored.total).toBe(3);
+      expect(scored.category).toBe('sehat_mental');
+      expect(scored.critical_self_harm).toBe(true);
+      expect(scored.symptom_areas.find((area) => area.key === 'depressive_thoughts')).toMatchObject({ yes: 1, item_count: 4 });
+      expect(scored.symptom_areas.every((area) => !area.items.includes(3) && !area.items.includes(4) && !area.items.includes(5))).toBe(true);
     }
   });
 

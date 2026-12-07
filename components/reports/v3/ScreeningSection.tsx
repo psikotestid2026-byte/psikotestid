@@ -47,6 +47,8 @@ export function ScreeningSection({
         </View>
       ))}
 
+      {model.areaNote ? <Text style={{ fontSize: 8, color: theme.muted, marginBottom: 4 }}>{model.areaNote}</Text> : null}
+
       {model.yesItems.length > 0 ? (
         <View style={[cardStyles.card, cardStyles.plain, { borderTopColor: ACCENT }]}>
           <Text style={cardStyles.cardTitle}>Butir yang dijawab Ya</Text>

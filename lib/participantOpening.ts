@@ -155,6 +155,8 @@ export function resolveOpeningProfile(
   return { ok: true, phone, position, birthDate };
 }
 
+const OPENING_GUARD_STAGES = [...IN_TEST_STAGES, 'clinician_wait'] as const;
+
 export function redirectForMissingOpening(input: {
   status?: string | null;
   stage: string;
@@ -165,7 +167,7 @@ export function redirectForMissingOpening(input: {
   date_of_birth?: string | null;
 }): { stage: 'opening' | 'biodata'; resumeStage: string } | null {
   if (String(input.status || '').toUpperCase() === 'COMPLETED') return null;
-  if (!isInTestStage(input.stage)) return null;
+  if (!(OPENING_GUARD_STAGES as readonly string[]).includes(input.stage)) return null;
   if (!openingNeedsAnswers(input)) return null;
   return {
     stage: input.isBundle && input.hasParticipant ? 'opening' : 'biodata',

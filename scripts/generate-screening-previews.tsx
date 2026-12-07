@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { renderToBuffer } from '@react-pdf/renderer';
 import React from 'react';
 import { UniversalPdfDocument } from '@/components/reports/ParticipantReport';
@@ -17,8 +17,9 @@ const participant = {
   company_name: 'PT Contoh Nusantara',
   campaign_title: 'Skrining 2026',
   status: 'COMPLETED',
+  date_of_birth: '1995-06-15',
   started_at: '2026-12-07T01:00:00.000Z',
-  completed_at: '2026-12-07T01:40:00.000Z',
+  completed_at: '2026-12-07T02:00:00.000Z',
 };
 
 function answers(count: number, value: string | number, overrides: Record<string, string | number> = {}) {
@@ -27,27 +28,27 @@ function answers(count: number, value: string | number, overrides: Record<string
   return { ...filled, ...overrides };
 }
 
-const samples = [
+const results = [
   {
-    file: 'Preview_BAT23.pdf',
+    id: 'bat23',
     test_code: 'bat23',
     test_name: 'Burnout Assessment Tool (BAT-23)',
     scoring_data: calculateBat23Score(answers(23, 'Kadang-kadang', { 0: 'Selalu', 1: 'Sering' })),
   },
   {
-    file: 'Preview_DASS42.pdf',
+    id: 'dass42',
     test_code: 'dass42',
     test_name: 'Depression Anxiety Stress Scales (DASS-42)',
     scoring_data: calculateDass42Score(answers(42, 'Kadang-kadang', { 1: 'Sangat sering', 3: 'Cukup sering' })),
   },
   {
-    file: 'Preview_HAMA.pdf',
+    id: 'hama',
     test_code: 'hama',
     test_name: 'Hamilton Anxiety Rating Scale (HAM-A)',
     scoring_data: calculateHamaScore(answers(14, 2, { 0: 4, 6: 1 })),
   },
   {
-    file: 'Preview_SRQ20.pdf',
+    id: 'srq20',
     test_code: 'srq20',
     test_name: 'Self-Reporting Questionnaire (SRQ-20)',
     scoring_data: calculateSrq20Score(
@@ -66,21 +67,23 @@ const samples = [
 ];
 
 async function main() {
-  mkdirSync('/opt/cursor/artifacts', { recursive: true });
-  for (const sample of samples) {
-    if (!sample.scoring_data || (sample.scoring_data as { completed?: boolean }).completed === false) {
-      throw new Error(`Sample scoring for ${sample.file} is incomplete`);
+  for (const result of results) {
+    if (!result.scoring_data || result.scoring_data.completed === false) {
+      throw new Error(`Sample scoring for ${result.test_code} is incomplete`);
     }
-    const buffer = await renderToBuffer(
-      <UniversalPdfDocument
-        participant={participant}
-        results={[{ id: sample.test_code, test_code: sample.test_code, test_name: sample.test_name, scoring_data: sample.scoring_data }]}
-      />
-    );
-    const output = `/opt/cursor/artifacts/${sample.file}`;
-    writeFileSync(output, buffer);
-    console.log(`wrote ${output} (${buffer.length} bytes)`);
   }
+  mkdirSync('/opt/cursor/artifacts', { recursive: true });
+  for (const stale of ['Preview_BAT23.pdf', 'Preview_DASS42.pdf', 'Preview_HAMA.pdf', 'Preview_SRQ20.pdf']) {
+    try {
+      unlinkSync(`/opt/cursor/artifacts/${stale}`);
+    } catch {
+      // The combined file replaces the separate previews.
+    }
+  }
+  const buffer = await renderToBuffer(<UniversalPdfDocument participant={participant} results={results} />);
+  const output = '/opt/cursor/artifacts/Preview_4Tes.pdf';
+  writeFileSync(output, buffer);
+  console.log(`wrote ${output} (${buffer.length} bytes)`);
 }
 
 main().catch((error) => {

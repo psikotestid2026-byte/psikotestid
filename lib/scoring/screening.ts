@@ -635,6 +635,77 @@ export const SRQ20_BANDS: readonly ScoreBand[] = [
   { max: 20, key: 'kurang_sehat_mental', label: 'Kurang Sehat Mental' },
 ];
 
+/**
+ * Symptom areas for pattern reading only. The official SRQ-20 result stays the
+ * 0-20 total (Sehat Mental 0-6, Kurang Sehat Mental 7-20).
+ *
+ * Item mapping is the four-factor solution in Iacoponi E, Mari JJ. Reliability
+ * and factor structure of the Portuguese version of Self-Reporting
+ * Questionnaire. Int J Soc Psychiatry. 1989;35(3):213-222, as itemized by
+ * Do et al., Int J Womens Health. 2023;15:599-609 (PMC10112468):
+ * Decreased energy 8, 11, 12, 13, 18, 20; somatic symptoms 1, 2, 7, 19;
+ * depressive mood 6, 9, 10; depressive thoughts 14, 15, 16, 17.
+ * That solution has no separate anxiety factor (item 6 sits in depressive mood).
+ * Items 3, 4, and 5 did not load on these four factors.
+ * Beusenberg M, Orley J. A User's Guide to the Self Reporting Questionnaire
+ * (SRQ). WHO; 1994 (WHO/MNH/PSF/94.8) reviews factor studies but scores only
+ * the total. Later solutions, including the Vietnamese EFA in Do et al., move
+ * items and are not used here.
+ */
+export const SRQ20_SYMPTOM_AREAS = [
+  {
+    key: 'depressive_mood',
+    label: 'Suasana hati depresif',
+    items: [6, 9, 10],
+    description: 'Keluhan sedih, lebih sering menangis, atau rasa tegang dan khawatir.',
+  },
+  {
+    key: 'somatic',
+    label: 'Gejala somatik',
+    items: [1, 2, 7, 19],
+    description: 'Keluhan tubuh seperti sakit kepala, nafsu makan, pencernaan, atau perut tidak nyaman.',
+  },
+  {
+    key: 'decreased_energy',
+    label: 'Penurunan energi',
+    items: [8, 11, 12, 13, 18, 20],
+    description: 'Sulit berpikir jernih, menikmati kegiatan, mengambil keputusan, atau mudah lelah.',
+  },
+  {
+    key: 'depressive_thoughts',
+    label: 'Pikiran depresif',
+    items: [14, 15, 16, 17],
+    description: 'Pandangan negatif tentang peran, minat, dan harga diri, termasuk butir 17.',
+  },
+] as const;
+
+/** Items left out of the Iacoponi and Mari four-factor solution. */
+export const SRQ20_UNASSIGNED_ITEMS = [3, 4, 5] as const;
+
+export const SRQ20_AREA_NOTE =
+  'Pengelompokan mengikuti empat faktor Iacoponi dan Mari (1989). Butir 3, 4, dan 5 tidak masuk faktor tersebut. Kategori resmi tetap skor total. Tidak ada faktor cemas terpisah pada solusi ini.';
+
+export interface SrqSymptomAreaScore {
+  key: string;
+  label: string;
+  description: string;
+  yes: number;
+  item_count: number;
+  items: number[];
+}
+
+export function scoreSrqSymptomAreas(yesItemNumbers: Iterable<number>): SrqSymptomAreaScore[] {
+  const yes = new Set(yesItemNumbers);
+  return SRQ20_SYMPTOM_AREAS.map((area) => ({
+    key: area.key,
+    label: area.label,
+    description: area.description,
+    yes: area.items.filter((item) => yes.has(item)).length,
+    item_count: area.items.length,
+    items: [...area.items],
+  }));
+}
+
 export function categorizeSrq(total: number): ScoreBand {
   return bandFor(total, SRQ20_BANDS);
 }
@@ -656,6 +727,7 @@ export interface SrqScore {
   critical_flag: typeof SRQ_CRITICAL_FLAG | null;
   critical_item_number: number | null;
   yes_items: SrqYesItem[];
+  symptom_areas: SrqSymptomAreaScore[];
   referral_note: string | null;
   disclaimer: string;
 }
@@ -690,6 +762,7 @@ export function calculateSrq20Score(answers: unknown): SrqScore | IncompleteScor
   });
   const total = points.reduce<number>((sum, value) => sum + value, 0);
   const category = categorizeSrq(total);
+  const symptomAreas = scoreSrqSymptomAreas(yesItems.map((item) => item.number));
   const critical = points[SRQ_CRITICAL_ITEM_NUMBER - 1] === 1;
   return {
     completed: true,
@@ -702,6 +775,7 @@ export function calculateSrq20Score(answers: unknown): SrqScore | IncompleteScor
     critical_flag: critical ? SRQ_CRITICAL_FLAG : null,
     critical_item_number: critical ? SRQ_CRITICAL_ITEM_NUMBER : null,
     yes_items: yesItems,
+    symptom_areas: symptomAreas,
     referral_note: category.key === 'kurang_sehat_mental' ? SRQ_REFERRAL_NOTE : null,
     disclaimer: SCREENING_DISCLAIMER,
   };
@@ -713,6 +787,7 @@ export interface ScreeningWebModel {
   headline: string;
   rows: { label: string; value: string; note?: string }[];
   yesItems: SrqYesItem[];
+  areaNote: string | null;
   critical: boolean;
   disclaimer: string;
   referral: string | null;
@@ -760,6 +835,17 @@ export function screeningWebModel(code: string | null | undefined, scoring: unkn
 
   const critical = normalized === 'srq20' && data.critical_self_harm === true;
   const yesItems = normalized === 'srq20' && Array.isArray(data.yes_items) ? (data.yes_items as SrqYesItem[]) : [];
+  if (normalized === 'srq20') {
+    const storedAreas = Array.isArray(data.symptom_areas) ? (data.symptom_areas as SrqSymptomAreaScore[]) : null;
+    const areas = storedAreas && storedAreas.length > 0 ? storedAreas : scoreSrqSymptomAreas(yesItems.map((item) => item.number));
+    for (const area of areas) {
+      rows.push({
+        label: area.label,
+        value: `${area.yes}/${area.item_count}`,
+        note: area.description,
+      });
+    }
+  }
   const scoreText = data.total_display ?? data.total ?? '-';
   return {
     code: normalized,
@@ -767,6 +853,7 @@ export function screeningWebModel(code: string | null | undefined, scoring: unkn
     headline: `Skor ${scoreText} · ${data.category_label}`,
     rows,
     yesItems,
+    areaNote: normalized === 'srq20' ? SRQ20_AREA_NOTE : null,
     critical,
     disclaimer: String(data.disclaimer || SCREENING_DISCLAIMER),
     referral: typeof data.referral_note === 'string' && data.referral_note ? data.referral_note : null,
