@@ -6,6 +6,7 @@ import { X, Download, BrainCircuit, AlertTriangle } from 'lucide-react';
 import { ActionPillLink, Button } from '@/components/ui/Button';
 import { DiscThreeCharts } from '@/components/reports/DiscCharts';
 import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
+import { SswResultCards } from '@/components/reports/SswResultCards';
 import { CandidateInfoList } from '@/components/reports/CandidateInfoList';
 import { DiscScoreResult } from '@/lib/scoring/disc';
 
@@ -75,6 +76,7 @@ export function ParticipantDetailModal({ participant, onClose }: ParticipantDeta
           <CandidateInfoList participant={participant} />
 
           <ScreeningResultCards results={testResults} />
+          <SswResultCards results={testResults} />
 
           {scoring ? (
             <>

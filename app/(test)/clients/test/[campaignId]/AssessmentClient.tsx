@@ -29,7 +29,8 @@ import {
   type SubmitLock,
 } from '@/lib/assessmentAdvance';
 import { submitBiodata, startBundleSession, saveOpeningProfile } from '../actions';
-import { CLINICIAN_PENDING_STATUS, isSrqCriticalSelection } from '@/lib/scoring/screening';
+import { CLINICIAN_PENDING_STATUS, isIncompleteScore, isSrqCriticalSelection } from '@/lib/scoring/screening';
+import { calculateSswScore, isRankedChoiceComplete } from '@/lib/scoring/ssw';
 import {
   isInTestStage,
   birthDateInputValue,
@@ -769,6 +770,10 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         val.P !== val.K
       );
     }
+    const questionType = t?.questions?.[idx]?.question_type;
+    if (questionType === 'ranked_choice' || Array.isArray(val)) {
+      return isRankedChoiceComplete(val);
+    }
     return val !== undefined && val !== null && String(val).trim() !== '';
   };
 
@@ -822,6 +827,15 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     setIsSaving(true);
     const t = tests[activeIdx];
     try {
+      if (String(t?.code || '').toLowerCase() === 'ssw') {
+        const preview = calculateSswScore(answers[t.id] || {});
+        if (isIncompleteScore(preview)) {
+          toast.error(preview.error);
+          const first = preview.missing[0];
+          if (first) setCurrentQ(first - 1);
+          return;
+        }
+      }
       const { res, result } = await postSubmit({
         testId: t.id,
         answers: answers[t.id] || {},

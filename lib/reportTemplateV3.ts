@@ -235,6 +235,7 @@ const SUMMARY_TITLES: Record<string, string> = {
   dass42: 'Depression Anxiety Stress Scales (DASS-42)',
   hama: 'Hamilton Anxiety Rating Scale (HAM-A)',
   srq20: 'Self-Reporting Questionnaire (SRQ-20)',
+  ssw: 'Minat SSW (Tokutei Ginou)',
 };
 
 const SUMMARY_ICONS: Record<string, string> = {
@@ -252,6 +253,7 @@ const SUMMARY_ICONS: Record<string, string> = {
   dass42: 'D',
   hama: 'H',
   srq20: 'S',
+  ssw: 'S',
 };
 
 export function summaryTitle(code: string | null | undefined, testName?: string | null): string {

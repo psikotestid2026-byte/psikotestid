@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/Card';
 import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
+import { SswResultCards } from '@/components/reports/SswResultCards';
 import { CLINICIAN_PENDING_STATUS, isClinicianAdministered, isHiddenSrqReportItem, screeningSummaryText } from '@/lib/scoring/screening';
+import { formatRankedChoiceAnswer, sswSummaryText } from '@/lib/scoring/ssw';
 import { Badge } from '@/components/ui/Badge';
 import { ActionPillLink } from '@/components/ui/Button';
 import {
@@ -56,6 +58,13 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
   const renderAnswerValue = (q: any, rawAns: any) => {
     if (rawAns === undefined || rawAns === null || rawAns === '') {
       return <span className="text-slate-400 italic font-mono text-[11px]">Tidak dijawab</span>;
+    }
+
+    if (Array.isArray(rawAns) || q?.question_type === 'ranked_choice') {
+      const ranked = formatRankedChoiceAnswer(rawAns);
+      if (ranked) {
+        return <span className="inline-block px-3 py-1 bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold rounded-lg text-xs">{ranked}</span>;
+      }
     }
 
     if (typeof rawAns === 'object' && ('K' in rawAns || 'P' in rawAns)) {
@@ -244,6 +253,9 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                             } else if (screeningSummaryText(r.test_code, sc)) {
                               labelStr = screeningSummaryText(r.test_code, sc) || 'Selesai';
                               isDone = true;
+                            } else if (sswSummaryText(r.test_code, sc)) {
+                              labelStr = sswSummaryText(r.test_code, sc) || 'Selesai';
+                              isDone = true;
                             } else if (sc?.score || sc?.wptScore) {
                               labelStr = `Skor: ${sc.score || sc.wptScore}`;
                               isDone = true;
@@ -284,6 +296,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
       </div>
 
       <ScreeningResultCards results={currentTestResults} />
+      <SswResultCards results={currentTestResults} />
       {pendingClinician.length > 0 ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           {pendingClinician.map((test: any) => (
