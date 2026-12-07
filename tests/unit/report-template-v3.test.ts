@@ -277,7 +277,7 @@ describe('report v3 view model', () => {
     expect(fields['No. Telepon']).toBe('081234567890');
     expect(fields.Posisi).toBe('-');
     expect(fields['Tanggal Lahir']).toBe('20 Desember 1996');
-    expect(fields.Kota).toBe('Bandung');
+    expect(fields['Kota Domisili']).toBe('Bandung');
     expect(fields.Perusahaan).toBe('PT Contoh');
     expect(fields['Kurikulum']).toBeUndefined();
     expect(fields['Sesi ujian']).toBeUndefined();

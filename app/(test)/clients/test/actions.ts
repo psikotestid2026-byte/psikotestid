@@ -5,7 +5,7 @@ import { requireSession } from '@/lib/authGuards';
 import { getAssessmentSecret, mintAssessmentToken, verifyAssessmentToken } from '@/lib/assessmentToken';
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { msdtTestIdToSkip } from '@/lib/requiredTests';
-import { openingNeedsAnswers, resolveParticipantProfile } from '@/lib/participantOpening';
+import { normalizeParticipantText, openingNeedsAnswers, resolveParticipantProfile } from '@/lib/participantOpening';
 
 export async function submitBiodata(
   campaignId: number,
@@ -19,15 +19,6 @@ export async function submitBiodata(
   city?: string
 ) {
   const cleanEmail = email.trim().toLowerCase();
-  const profile = resolveParticipantProfile({
-    fullName,
-    email: cleanEmail,
-    phone: phoneNumber,
-    position,
-    company: companyName,
-    birthDate: dateOfBirth,
-    city,
-  });
 
   // 1. Fetch Campaign information
   const campaignRows = await sql`
@@ -48,6 +39,17 @@ export async function submitBiodata(
   if (campaign.valid_until && new Date(campaign.valid_until) < new Date()) {
     throw new Error('CAMPAIGN_EXPIRED');
   }
+
+  const issuerCompany = await loadIssuerCompanyName(Number(campaign.customer_id));
+  const profile = resolveParticipantProfile({
+    fullName,
+    email: cleanEmail,
+    phone: phoneNumber,
+    position,
+    company: issuerCompany || companyName,
+    birthDate: dateOfBirth,
+    city,
+  });
 
   // 2. Check if candidate with this email has already registered for this campaign
   const existingRows = await sql`
@@ -320,12 +322,13 @@ export async function saveOpeningProfile(
         email: owned.email || '',
       };
     }
+    const issuerCompany = await loadIssuerCompanyNameForCampaign(Number(owned.campaign_id));
     const profile = resolveParticipantProfile({
       fullName: profileInput.fullName,
       email: profileInput.email,
       phone: profileInput.phoneNumber,
       position: profileInput.position,
-      company: profileInput.companyName,
+      company: issuerCompany || profileInput.companyName,
       birthDate: profileInput.dateOfBirth,
       city: profileInput.city,
     });
@@ -417,6 +420,22 @@ export async function startBundleSession(participantId: number, assessmentToken?
     WHERE id = ${participantId}
   `;
   return { success: true as const, alreadyCompleted: false };
+}
+
+/** Company that owns the campaign link. Empty when the client record has no name. */
+async function loadIssuerCompanyName(customerId: number): Promise<string> {
+  if (!customerId) return '';
+  const rows = await sql`
+    SELECT company_name FROM customers WHERE id = ${customerId} LIMIT 1
+  `;
+  return normalizeParticipantText(String(rows[0]?.company_name || ''));
+}
+
+async function loadIssuerCompanyNameForCampaign(campaignId: number): Promise<string> {
+  const rows = await sql`
+    SELECT customer_id FROM campaigns WHERE id = ${campaignId} LIMIT 1
+  `;
+  return loadIssuerCompanyName(Number(rows[0]?.customer_id || 0));
 }
 
 async function loadOwnedParticipant(participantId: number, assessmentToken?: string) {

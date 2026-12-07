@@ -14,7 +14,7 @@ export const EMAIL_INVALID_MESSAGE = 'Email tidak valid. Gunakan format nama@dom
 
 export const COMPANY_REQUIRED_MESSAGE = 'Perusahaan wajib diisi.';
 
-export const CITY_REQUIRED_MESSAGE = 'Kota wajib diisi.';
+export const CITY_REQUIRED_MESSAGE = 'Kota Domisili wajib diisi.';
 
 export const POSITION_TOO_LONG_MESSAGE = 'Posisi terlalu panjang. Maksimal 255 karakter.';
 

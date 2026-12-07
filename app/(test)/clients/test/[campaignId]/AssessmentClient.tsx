@@ -70,8 +70,10 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
   const [email, setEmail] = useState(initialEmail);
   const [phoneNumber, setPhoneNumber] = useState(existingParticipant?.phone_number || '');
   const [position, setPosition] = useState(existingParticipant?.position || '');
+  const issuerCompany = String(customer?.company_name || '').replace(/\s+/g, ' ').trim();
+  const companyLocked = issuerCompany.length > 0;
   const [companyName, setCompanyName] = useState(
-    existingParticipant?.company_name || customer?.company_name || ''
+    issuerCompany || existingParticipant?.company_name || ''
   );
   const [dateOfBirth, setDateOfBirth] = useState(birthDateInputValue(existingParticipant?.date_of_birth));
   const [city, setCity] = useState(existingParticipant?.city || '');
@@ -195,7 +197,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         setEmail(owned.email || decision.email);
         setPhoneNumber(owned.phone_number || '');
         setPosition(owned.position || '');
-        setCompanyName(owned.company_name || customer?.company_name || '');
+        setCompanyName(issuerCompany || owned.company_name || '');
         setDateOfBirth(birthDateInputValue(owned.date_of_birth));
         setCity(owned.city || '');
         setStoredPhone(owned.phone_number || '');
@@ -1003,6 +1005,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             setPosition={setPosition}
             companyName={companyName}
             setCompanyName={setCompanyName}
+            companyLocked={companyLocked}
             dateOfBirth={dateOfBirth}
             setDateOfBirth={setDateOfBirth}
             city={city}

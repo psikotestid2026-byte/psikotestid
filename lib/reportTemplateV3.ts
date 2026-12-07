@@ -190,7 +190,7 @@ export function coverFields(participant: Record<string, unknown> | null | undefi
     { label: 'NAMA', value: textOrDash(source.full_name) },
     { label: 'Tanggal Lahir', value: formatBirthDate(source.date_of_birth) },
     { label: 'Usia', value: assessmentAgeText(source) },
-    { label: 'Kota', value: textOrDash(source.city || source.kota) },
+    { label: 'Kota Domisili', value: textOrDash(source.city || source.kota) },
     { label: 'Perusahaan', value: textOrDash(participantCompanyName(source)) },
     { label: 'Posisi', value: textOrDash(source.position || source.job_title || source.level) },
     { label: 'Email', value: textOrDash(source.email) },

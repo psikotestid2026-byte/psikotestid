@@ -81,7 +81,7 @@ describe('participant report candidate block', () => {
     expect(text).toContain('Supervisor Operasional');
     expect(text).toContain('TANGGAL LAHIR');
     expect(text).toMatch(/20\s+Desember\s+1996/);
-    expect(text).toContain('KOTA');
+    expect(text).toContain('KOTA DOMISILI');
     expect(text).toContain('Bandung');
     expect(text).toContain('PERUSAHAAN');
     expect(text).toContain('PT Contoh');

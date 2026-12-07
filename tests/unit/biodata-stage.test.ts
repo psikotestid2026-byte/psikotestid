@@ -62,6 +62,7 @@ function mount(props: Record<string, unknown> = {}) {
       setDateOfBirth: setBirthDate,
       city,
       setCity,
+      companyLocked: Boolean(props.companyLocked),
       onSubmit: () => calls.push('submit'),
       brandColor: '#0f766e',
     });
@@ -107,7 +108,7 @@ describe('data diri form', () => {
     expect(view.host.textContent).toContain('Anda');
     expect(view.host.textContent).toContain('Posisi (jika ada)');
     expect(view.host.textContent).toContain('Perusahaan');
-    expect(view.host.textContent).toContain('Kota');
+    expect(view.host.textContent).toContain('Kota Domisili');
     expect(view.host.textContent).toContain('No. Telepon');
     expect(input(view.host, 'biodata-position').required).toBe(false);
     expect(input(view.host, 'biodata-name').required).toBe(true);
@@ -148,6 +149,23 @@ describe('data diri form', () => {
     expect(view.calls).toEqual(['submit']);
   });
 
+  it('locks Perusahaan when the session already belongs to a company', () => {
+    const view = mount({
+      phoneNumber: '081234567890',
+      dateOfBirth: '1990-05-15',
+      companyName: 'PT Penerbit Sesi',
+      companyLocked: true,
+      city: 'Bandung',
+    });
+    const company = input(view.host, 'biodata-company');
+    expect(company.readOnly).toBe(true);
+    expect(company.value).toBe('PT Penerbit Sesi');
+    expect(view.host.textContent).toContain('penyelenggara sesi ini');
+    submit(view.host);
+    expect(view.calls).toEqual(['submit']);
+    expect(company.value).toBe('PT Penerbit Sesi');
+  });
+
   it('prefills stored data and still lets the participant edit it', () => {
     const view = mount({
       phoneNumber: '081234567890',
@@ -161,6 +179,7 @@ describe('data diri form', () => {
     expect(phone.value).toBe('081234567890');
     expect(input(view.host, 'biodata-position').value).toBe('Analis SDM');
     expect(input(view.host, 'biodata-company').value).toBe('PT Contoh');
+    expect(input(view.host, 'biodata-company').readOnly).toBe(false);
     expect(input(view.host, 'biodata-city').value).toBe('Jakarta');
     typeInto(input(view.host, 'biodata-city'), 'Surabaya');
     submit(view.host);

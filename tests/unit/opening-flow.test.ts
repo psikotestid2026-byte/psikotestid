@@ -29,6 +29,7 @@ const harness = vi.hoisted(() => {
     ledger: 0,
     nextId: 100,
     participants: [] as Participant[],
+    customers: [{ id: 9, company_name: 'PT Contoh' }],
     campaigns: [
       {
         id: 1,
@@ -60,6 +61,10 @@ const harness = vi.hoisted(() => {
 
   async function sql(strings: TemplateStringsArray, ...values: unknown[]) {
     const q = strings.join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+    if (q.includes('from customers')) {
+      return state.customers.filter((customer) => customer.id === Number(values[0]));
+    }
 
     if (q.includes('from campaigns')) {
       return state.campaigns.filter((campaign) => campaign.id === Number(values[0]));
@@ -299,13 +304,13 @@ describe('open-mode registration', () => {
       phone: '+628000000000',
       position: 'Analis',
       birthDate: '2001-01-01',
-      company: 'PT Baru',
+      company: 'PT Contoh',
       city: 'Surabaya',
     });
     expect(harness.state.participants[0]).toMatchObject({
       phone_number: '+628000000000',
       position: 'Analis',
-      company_name: 'PT Baru',
+      company_name: 'PT Contoh',
       date_of_birth: '2001-01-01',
       city: 'Surabaya',
       profile_confirmed_at: 'confirmed',
@@ -434,11 +439,12 @@ describe('mandatory bundle login', () => {
       phone: '081200000000',
       position: 'Posisi Lain',
       birthDate: '2001-01-01',
-      company: 'PT Baru',
+      company: 'PT Contoh',
       city: 'Surabaya',
     });
     expect(row.phone_number).toBe('081200000000');
     expect(row.position).toBe('Posisi Lain');
+    expect(row.company_name).toBe('PT Contoh');
     expect(row.city).toBe('Surabaya');
   });
 

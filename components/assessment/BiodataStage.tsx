@@ -13,6 +13,8 @@ interface BiodataStageProps {
   setPosition: (val: string) => void;
   companyName: string;
   setCompanyName: (val: string) => void;
+  /** Issuing client company. Shown read-only when the session already belongs to one. */
+  companyLocked?: boolean;
   dateOfBirth: string;
   setDateOfBirth: (val: string) => void;
   city: string;
@@ -37,6 +39,7 @@ export function BiodataStage({
   setPosition,
   companyName,
   setCompanyName,
+  companyLocked = false,
   dateOfBirth,
   setDateOfBirth,
   city,
@@ -171,21 +174,25 @@ export function BiodataStage({
             required
             error={errors.company}
             errorId="biodata-company-error"
+            hint={companyLocked ? 'Diisi otomatis dari perusahaan penyelenggara sesi ini.' : undefined}
           >
             <input
               id="biodata-company"
               type="text"
               autoComplete="organization"
               required
+              readOnly={companyLocked}
+              aria-readonly={companyLocked || undefined}
               value={companyName}
               onChange={(e) => {
+                if (companyLocked) return;
                 setErrors((prev) => ({ ...prev, company: undefined }));
                 setCompanyName(e.target.value);
               }}
               maxLength={255}
               aria-invalid={errors.company ? true : undefined}
-              aria-describedby={errors.company ? 'biodata-company-error' : undefined}
-              className={fieldClass}
+              aria-describedby={errors.company ? 'biodata-company-error' : companyLocked ? 'biodata-company-hint' : undefined}
+              className={`${fieldClass} ${companyLocked ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : ''}`}
               style={ring}
               placeholder="Nama perusahaan Anda"
             />
@@ -216,7 +223,7 @@ export function BiodataStage({
             />
           </Field>
 
-          <Field id="biodata-city" label="Kota" required error={errors.city} errorId="biodata-city-error">
+          <Field id="biodata-city" label="Kota Domisili" required error={errors.city} errorId="biodata-city-error">
             <input
               id="biodata-city"
               type="text"
