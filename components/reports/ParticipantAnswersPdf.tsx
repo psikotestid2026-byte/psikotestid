@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { isHiddenSrqReportItem } from '@/lib/scoring/screening';
+import { formatRankedChoiceAnswer } from '@/lib/scoring/ssw';
 import { PdfCandidateInfo } from '@/components/reports/PdfCandidateInfo';
 import { participantCompanyName } from '@/lib/reportTemplateV3';
 
@@ -264,7 +265,10 @@ export function ParticipantAnswersPdfDocument({
                     pText = options[rawAns.P] ?? `Pilihan ${rawAns.P + 1}`;
                     kText = options[rawAns.K] ?? `Pilihan ${rawAns.K + 1}`;
                   } else if (rawAns !== undefined && rawAns !== null && rawAns !== '') {
-                    if (typeof rawAns === 'object') {
+                    const ranked = formatRankedChoiceAnswer(rawAns);
+                    if (ranked) {
+                      plainAnswer = ranked;
+                    } else if (typeof rawAns === 'object') {
                       plainAnswer = JSON.stringify(rawAns);
                     } else {
                       plainAnswer = String(rawAns);

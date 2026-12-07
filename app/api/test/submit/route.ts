@@ -60,6 +60,8 @@ async function calculateScoring(code: string, testId: number, answers: any): Pro
       return (await import('@/lib/scoring/screening')).calculateHamaScore(input);
     case 'srq20':
       return (await import('@/lib/scoring/screening')).calculateSrq20Score(input);
+    case 'ssw':
+      return (await import('@/lib/scoring/ssw')).calculateSswScore(input);
     default:
       return null;
   }

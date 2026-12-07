@@ -20,6 +20,7 @@ export const INCLUDED_DETAIL_CODES = [
   'dass42',
   'hama',
   'srq20',
+  'ssw',
 ] as const;
 
 /** Present on the cover summary, omitted from detail pages. */
