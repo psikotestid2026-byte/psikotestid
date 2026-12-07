@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { HomeDeck } from "@/components/home/home-deck";
 import { HomeNav } from "@/components/home/home-nav";
 import { LandingSections } from "@/components/home/landing-sections";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-home-display",
+const plusJakarta = localFont({
+  src: "../fonts/plus-jakarta-sans-latin.woff2",
+  weight: "200 800",
   display: "swap",
+  variable: "--font-home-display",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-home-body",
+const inter = localFont({
+  src: "../fonts/inter-latin.woff2",
+  weight: "400 600",
   display: "swap",
+  variable: "--font-home-body",
 });
 
 const title = "Ruang Tes | Asesmen Psikologi untuk HR dan Organisasi";
