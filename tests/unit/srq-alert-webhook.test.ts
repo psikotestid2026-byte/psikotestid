@@ -46,11 +46,13 @@ describe('SRQ alert webhook', () => {
       return { ok: true, status: 200 };
     };
 
+    const unixSeconds = 1_700_000_000;
     const result = await postSrqAlertWebhook(
       payload,
       { SRQ_ALERT_WEBHOOK_URL: 'https://hooks.example.test/srq', SRQ_ALERT_WEBHOOK_SECRET: 'test-secret' },
       fetchImpl,
-      vi.fn()
+      vi.fn(),
+      () => unixSeconds * 1000
     );
 
     expect(result.reason).toBe('sent');
@@ -58,9 +60,9 @@ describe('SRQ alert webhook', () => {
     const [url, init] = calls[0];
     expect(url).toBe('https://hooks.example.test/srq');
     const headers = init.headers as Record<string, string>;
-    const expected = `sha256=${createHmac('sha256', 'test-secret').update(body).digest('hex')}`;
+    const expected = `t=${unixSeconds},v1=${createHmac('sha256', 'test-secret').update(`${unixSeconds}.${body}`).digest('hex')}`;
     expect(headers['X-Signature']).toBe(expected);
-    expect(headers['X-Signature']).toBe(srqAlertSignatureHeader(body, 'test-secret'));
+    expect(headers['X-Signature']).toBe(srqAlertSignatureHeader(body, 'test-secret', unixSeconds));
     expect(init.body).toBe(body);
     expect(JSON.parse(String(init.body))).toEqual({
       participant_id: 15,

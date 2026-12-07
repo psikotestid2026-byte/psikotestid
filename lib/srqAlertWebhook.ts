@@ -67,12 +67,13 @@ export function serializeSrqAlertPayload(payload: SrqAlertPayload): string {
   });
 }
 
-export function signSrqAlertBody(body: string, secret: string): string {
-  return createHmac('sha256', secret).update(body).digest('hex');
+/** Stripe-style signature: HMAC-SHA256 of `${unixSeconds}.${body}`. */
+export function signSrqAlertPayload(unixSeconds: number, body: string, secret: string): string {
+  return createHmac('sha256', secret).update(`${unixSeconds}.${body}`).digest('hex');
 }
 
-export function srqAlertSignatureHeader(body: string, secret: string): string {
-  return `sha256=${signSrqAlertBody(body, secret)}`;
+export function srqAlertSignatureHeader(body: string, secret: string, unixSeconds: number): string {
+  return `t=${unixSeconds},v1=${signSrqAlertPayload(unixSeconds, body, secret)}`;
 }
 
 type FetchLike = (url: string, init: RequestInit) => Promise<{ ok: boolean; status: number }>;
@@ -85,7 +86,8 @@ export async function postSrqAlertWebhook(
   payload: SrqAlertPayload,
   env: SrqAlertWebhookEnv = process.env,
   fetchImpl: FetchLike = fetch as FetchLike,
-  log: (message: string) => void = console.log
+  log: (message: string) => void = console.log,
+  now: () => number = Date.now
 ): Promise<SrqAlertWebhookResult> {
   const url = String(env.SRQ_ALERT_WEBHOOK_URL || '').trim();
   const secret = String(env.SRQ_ALERT_WEBHOOK_SECRET || '').trim();
@@ -95,12 +97,13 @@ export async function postSrqAlertWebhook(
   }
 
   const body = serializeSrqAlertPayload(payload);
+  const unixSeconds = Math.floor(now() / 1000);
   try {
     const response = await fetchImpl(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Signature': srqAlertSignatureHeader(body, secret),
+        'X-Signature': srqAlertSignatureHeader(body, secret, unixSeconds),
       },
       body,
       signal: AbortSignal.timeout(SRQ_ALERT_TIMEOUT_MS),
