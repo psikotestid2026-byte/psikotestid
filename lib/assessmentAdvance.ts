@@ -54,7 +54,10 @@ export function planTimeExpiry(input: {
   alreadyFired: boolean;
   locked: boolean;
   halted: boolean;
+  /** False when the instrument has no countdown. Omitted keeps the timed behavior. */
+  timed?: boolean;
 }): 'submit-wpt' | 'warn' | 'none' {
+  if (input.timed === false) return 'none';
   if (input.halted || input.alreadyFired || input.locked) return 'none';
   if (input.stage !== 'questions' || input.timeLeft !== 0) return 'none';
   if (String(input.testCode || '').trim().toLowerCase() === 'wpt') return 'submit-wpt';

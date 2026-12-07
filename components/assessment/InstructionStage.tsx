@@ -24,8 +24,10 @@ export function InstructionStage({ currentTest, onStart, brandColor }: Instructi
 
         <div className="p-6 text-sm text-slate-600 leading-relaxed space-y-4">
           <p>
-            Ini adalah instruksi untuk tes {currentTest?.name}. Jawablah setiap pertanyaan dengan teliti dan jujur sesuai dengan diri Anda yang sebenarnya. 
-            Waktu pengerjaan tes ini adalah ±{Math.round((currentTest?.duration_sec || 600) / 60)} menit.
+            Ini adalah instruksi untuk asesmen {currentTest?.name}. Jawablah setiap pertanyaan dengan teliti dan jujur sesuai dengan diri Anda yang sebenarnya.{' '}
+            {Number(currentTest?.duration_sec) > 0
+              ? `Waktu pengerjaan asesmen ini adalah ±${Math.round(Number(currentTest.duration_sec) / 60)} menit.`
+              : 'Asesmen ini tidak dibatasi waktu.'}
           </p>
           
           {isDisc && <DiscExampleCard />}

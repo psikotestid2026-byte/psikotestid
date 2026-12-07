@@ -1,4 +1,5 @@
 import { resolveJobLevel, type JabatanMapping } from '@/lib/jobFit';
+import { isClinicianAdministered } from '@/lib/scoring/screening';
 
 export interface RequiredTestParticipant {
   job_level_code?: string | null;
@@ -35,14 +36,15 @@ export function levelRequiresMsdt(levelCode: string, levels: LevelMsdtRule[]): b
  * Campaign tests this participant must finish.
  * MSDT is removed only when their resolved level has requires_msdt = false.
  */
-export function getRequiredTestsForParticipant<T extends { code?: string | null }>(
+export function getRequiredTestsForParticipant<T extends { code?: string | null; administration_mode?: string | null }>(
   participant: RequiredTestParticipant,
   campaignTests: T[],
   context: RequiredTestsContext
 ): T[] {
+  const answerable = campaignTests.filter((test) => !isClinicianAdministered(test));
   const levelCode = resolveParticipantLevelCode(participant, context.mappings);
-  if (levelRequiresMsdt(levelCode, context.levels)) return campaignTests;
-  return campaignTests.filter((test) => String(test.code || '').toLowerCase() !== 'msdt');
+  if (levelRequiresMsdt(levelCode, context.levels)) return answerable;
+  return answerable.filter((test) => String(test.code || '').toLowerCase() !== 'msdt');
 }
 
 export interface QuotaCampaign {

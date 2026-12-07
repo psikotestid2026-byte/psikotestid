@@ -1,5 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { isHiddenSrqReportItem } from '@/lib/scoring/screening';
 
 const theme = {
   primary: '#1e293b',       // slate-800
@@ -282,6 +283,7 @@ export function ParticipantAnswersPdfDocument({
               {/* Questions List */}
               {questions.length > 0 ? (
                 questions.map((q: any, qIdx: number) => {
+                  if (isHiddenSrqReportItem(tr.test_code, q.order_number ?? qIdx + 1)) return null;
                   const keyZero = String(qIdx);
                   const keyOrder = String(q.order_number ?? qIdx + 1);
                   const rawAns = rawAnswers[keyZero] !== undefined ? rawAnswers[keyZero] : rawAnswers[keyOrder];

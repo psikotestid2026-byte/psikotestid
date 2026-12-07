@@ -98,6 +98,17 @@ describe('computeJobFit without MSDT', () => {
   });
 });
 
+describe('clinician instruments are not candidate questions', () => {
+  it('drops HAM-A from the tests a participant must finish', () => {
+    const required = getRequiredTestsForParticipant(
+      { job_level_code: 'SUPERVISOR', position: 'Supervisor' },
+      [...CAMPAIGN, { id: 6, code: 'hama', administration_mode: 'clinician' }, { id: 7, code: 'bat23' }],
+      CONTEXT
+    );
+    expect(required.map((test) => test.code)).toEqual(['wpt', 'disc', 'papi', 'bigfive', 'msdt', 'bat23']);
+  });
+});
+
 describe('STAF report omits MSDT', () => {
   it('removes the MSDT section and any missing-MSDT breakdown row', () => {
     const report = omitUnrequiredMsdtFromReport(

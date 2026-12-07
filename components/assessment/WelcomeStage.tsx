@@ -1,6 +1,7 @@
 import { signIn } from 'next-auth/react';
-import { UserCheck, ClipboardList, ArrowRight, LogIn } from 'lucide-react';
+import { UserCheck, ClipboardList, ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { CLINICIAN_PENDING_STATUS, isClinicianAdministered } from '@/lib/scoring/screening';
 
 interface WelcomeStageProps {
   customer: any;
@@ -8,12 +9,21 @@ interface WelcomeStageProps {
   onNext: () => void;
   brandColor: string;
   sessionUser?: any;
+  clinicianTests?: any[];
   /** Mandatory-bundle participants are pre-registered by HR, so no biodata form is shown. */
   ctaLabel?: string;
   isStarting?: boolean;
 }
 
-export function WelcomeStage({ customer, tests, onNext, brandColor, sessionUser, ctaLabel, isStarting }: WelcomeStageProps) {
+function durationLabel(test: any): string {
+  if (isClinicianAdministered(test)) return CLINICIAN_PENDING_STATUS;
+  const seconds = Number(test?.duration_sec || 0);
+  if (!Number.isFinite(seconds) || seconds <= 0) return 'Tanpa batas waktu';
+  return `±${Math.round(seconds / 60)} Menit`;
+}
+
+export function WelcomeStage({ customer, tests, clinicianTests = [], onNext, brandColor, sessionUser, ctaLabel, isStarting }: WelcomeStageProps) {
+  const listed = [...tests, ...clinicianTests];
   const handleGoogleLogin = () => {
     signIn('google', { callbackUrl: window.location.href });
   };
@@ -31,13 +41,15 @@ export function WelcomeStage({ customer, tests, onNext, brandColor, sessionUser,
           <ClipboardList className="w-4 h-4 text-brand-600" /> Rangkaian Tes
         </h3>
         <div className="space-y-2">
-          {tests.map((t: any, i: number) => (
-            <div key={t.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-bold text-xs" style={{ backgroundColor: brandColor }}>{i + 1}</div>
+          {listed.map((t: any, i: number) => (
+            <div key={t.id} className="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-bold text-xs shrink-0" style={{ backgroundColor: brandColor }}>{i + 1}</div>
                 <div className="text-sm font-bold text-slate-800">{t.name}</div>
               </div>
-              <div className="text-[10px] font-bold text-slate-400">±{Math.round(t.duration_sec / 60)} Menit</div>
+              <div className={`text-[10px] font-bold text-right ${isClinicianAdministered(t) ? 'text-amber-700' : 'text-slate-400'}`}>
+                {durationLabel(t)}
+              </div>
             </div>
           ))}
         </div>

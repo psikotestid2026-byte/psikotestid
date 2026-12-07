@@ -5,6 +5,7 @@ import { getQuestionsForTest } from '@/lib/questionCache';
 import { getAssessmentSecret, mintAssessmentToken } from '@/lib/assessmentToken';
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { getRequiredTestsForParticipant } from '@/lib/requiredTests';
+import { isClinicianAdministered } from '@/lib/scoring/screening';
 import AssessmentClient from './AssessmentClient';
 
 // Campaign, branding and test list are identical for every participant of a campaign.
@@ -99,14 +100,17 @@ export default async function AssessmentPage({ params }: { params: Promise<{ cam
   if (existingParticipant && campaign?.campaign_mode === 'MANDATORY_BUNDLE') {
     const context = await loadRequiredTestsContext();
     visibleTests = getRequiredTestsForParticipant(existingParticipant, tests, context);
-    const visibleIds = new Set(visibleTests.map((test: any) => Number(test.id)));
-    completedTestIds = completedTestIds.filter((id) => visibleIds.has(id));
   }
+  const clinicianTests = tests.filter((test: any) => isClinicianAdministered(test));
+  const answerableTests = visibleTests.filter((test: any) => !isClinicianAdministered(test));
+  const answerableIds = new Set(answerableTests.map((test: any) => Number(test.id)));
+  completedTestIds = completedTestIds.filter((id) => answerableIds.has(id));
 
   const initialData = {
     campaign,
     customer,
-    tests: visibleTests,
+    tests: answerableTests,
+    clinicianTests,
     sessionUser,
     existingParticipant,
     completedTestIds,
