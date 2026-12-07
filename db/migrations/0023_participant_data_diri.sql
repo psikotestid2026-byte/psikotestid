@@ -1,4 +1,4 @@
--- 0022: Data Diri on the participant record.
+-- 0023: Data Diri on the participant record.
 -- Kota, perusahaan, and a one-time confirmation stamp.
 -- Additive and idempotent. No DROP, DELETE, RENAME, or TRUNCATE.
 
