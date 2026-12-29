@@ -44,10 +44,10 @@ describe('Math Endurance scoring', () => {
     expect(score.accuracy).toBeCloseTo((160 / 165) * 100, 10);
     expect(score.stability).toBeCloseTo(Math.sqrt(1.8), 10);
     expect(score.slope).toBe(2);
-    expect(formatSpeedDisplay(score.speed)).toBe('16.0');
-    expect(formatAccuracyDisplay(score.accuracy)).toBe('97.0%');
-    expect(formatStabilityDisplay(score.stability)).toBe('1.34');
-    expect(formatSlopeDisplay(score.slope)).toBe('+2.0');
+    expect(formatSpeedDisplay(score.speed)).toBe('16,0');
+    expect(formatAccuracyDisplay(score.accuracy)).toBe('97,0%');
+    expect(formatStabilityDisplay(score.stability)).toBe('1,34');
+    expect(formatSlopeDisplay(score.slope)).toBe('+2,0');
     expect(score.speed_category).toBe('Rata-rata');
     expect(score.accuracy_category).toBe('Sangat Teliti');
     expect(score.stability_category).toBe('Sangat Konsisten');
@@ -111,7 +111,7 @@ describe('Math Endurance scoring', () => {
   it('does not promote a displayed rounding across a category boundary', () => {
     const score = scoreFromBlockTallies(constantBlocks(24, 1));
     expect(score.speed).toBe(24);
-    expect(formatSpeedDisplay(24.96)).toBe('25.0');
+    expect(formatSpeedDisplay(24.96)).toBe('25,0');
     expect(categorizeSpeed(24.96)).toBe('Cepat');
   });
 
@@ -153,6 +153,7 @@ describe('Math Endurance scoring', () => {
     expect(score.accuracy_category).toBeNull();
     expect(score.accuracy_display).toBe('Tidak tersedia');
     expect(score.interpretation).toContain(MATH_ENDURANCE_ACCURACY_UNAVAILABLE);
+    expect(score.interpretation).toContain('Kecepatan Kerja adalah rata-rata jumlah soal yang dijawab benar per blok.');
     expect(score.candidate_types).toEqual([]);
     expect(Number.isFinite(score.stability)).toBe(true);
   });
@@ -166,6 +167,8 @@ describe('Math Endurance scoring', () => {
     expect(text).not.toMatch(/Saran Penempatan/i);
     expect(text).not.toMatch(/administrasi, keuangan/i);
     expect(text).not.toMatch(/Kasir\/Teller/i);
+    expect(model?.interpretation).toContain('Stabilitas Ritme adalah seberapa jauh jumlah benar tiap blok naik-turun');
+    expect(model?.indicators[0].value).toBe('16,0 soal/blok');
   });
 });
 

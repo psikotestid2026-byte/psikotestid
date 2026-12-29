@@ -12,6 +12,13 @@ import {
   type MathEnduranceScore,
 } from '@/lib/scoring/mathEndurance';
 import {
+  MATH_ENDURANCE_ISSUED_PROBLEM_COUNT,
+  applyScoredAnswers,
+  graceElapsed,
+  missingSeqs,
+  readIncomingAnswers,
+} from '@/lib/mathEnduranceAnswers';
+import {
   blockRemainingMs,
   remainingScoredMs,
   scoredBlockAt,
@@ -37,6 +44,9 @@ export interface MathEnduranceSessionView {
   scored_ends_at: string | null;
   completed: boolean;
   practice_feedback: { correct: boolean; expected: number } | null;
+  issued_problems: MathEndurancePublicProblem[];
+  accepted_seqs: number[];
+  last_accepted_seq: number;
 }
 
 interface SessionRow {
@@ -50,6 +60,7 @@ interface SessionRow {
   scored_started_at: string | null;
   scored_ends_at: string | null;
   current_problem: (MathEnduranceProblem & { block?: number }) | null;
+  issued_problems: MathEnduranceProblem[];
   answers: MathEnduranceRecordedAnswer[];
   completed_at: string | null;
 }
@@ -101,6 +112,7 @@ function normalizeRow(row: Record<string, unknown>): SessionRow {
     scored_started_at: asDateString(row.scored_started_at),
     scored_ends_at: asDateString(row.scored_ends_at),
     current_problem: asProblem(row.current_problem),
+    issued_problems: asArray<MathEnduranceProblem>(row.issued_problems),
     answers: asArray<MathEnduranceRecordedAnswer>(row.answers),
     completed_at: asDateString(row.completed_at),
   };
@@ -125,6 +137,7 @@ async function saveSession(row: SessionRow): Promise<SessionRow> {
         scored_started_at = ${row.scored_started_at},
         scored_ends_at = ${row.scored_ends_at},
         current_problem = ${row.current_problem ? JSON.stringify(row.current_problem) : null}::jsonb,
+        issued_problems = ${JSON.stringify(row.issued_problems || [])}::jsonb,
         answers = ${JSON.stringify(row.answers)}::jsonb,
         completed_at = ${row.completed_at},
         updated_at = NOW()
@@ -165,7 +178,14 @@ function viewFromRow(
     scored_ends_at: row.scored_ends_at,
     completed: row.status === 'completed',
     practice_feedback: practiceFeedback,
+    issued_problems: row.status === 'scored' || row.status === 'completed' ? row.issued_problems : [],
+    accepted_seqs: row.answers.map((answer) => Number(answer.seq)).filter((seq) => Number.isInteger(seq) && seq > 0),
+    last_accepted_seq: row.answers.reduce((max, answer) => Math.max(max, Number(answer.seq) || 0), 0),
   };
+}
+
+function issueProblems(): MathEnduranceProblem[] {
+  return Array.from({ length: MATH_ENDURANCE_ISSUED_PROBLEM_COUNT }, () => generateProblem());
 }
 
 async function persistResult(participantId: number, testId: number, answers: MathEnduranceRecordedAnswer[]): Promise<MathEnduranceScore> {
@@ -179,10 +199,12 @@ async function persistResult(participantId: number, testId: number, answers: Mat
   return scoring;
 }
 
-async function finalizeIfNeeded(row: SessionRow, now = Date.now()): Promise<SessionRow> {
+async function finalizeIfNeeded(row: SessionRow, now = Date.now(), force = false): Promise<SessionRow> {
   if (row.status === 'completed') return row;
   if (row.status !== 'scored' || !row.scored_ends_at) return row;
   if (!scoredWindowEnded(row.scored_ends_at, now)) return row;
+  // Keep the session open through the grace window so late in-flight answers can still land.
+  if (!force && !graceElapsed(row.scored_ends_at, now)) return row;
   const completed: SessionRow = {
     ...row,
     status: 'completed',
@@ -239,6 +261,14 @@ export async function loadOrCreateMathEnduranceSession(
   if (!row) throw new Error('Sesi Math Endurance tidak dapat dibuat.');
   const now = Date.now();
   row = await finalizeIfNeeded(row, now);
+  if (row.status === 'scored' && row.issued_problems.length === 0) {
+    const issued = issueProblems();
+    row = await saveSession({
+      ...row,
+      issued_problems: issued,
+      current_problem: { ...issued[0], block: 1 },
+    });
+  }
   row = await ensureCurrentProblem(row, now);
   return viewFromRow(row, now);
 }
@@ -297,13 +327,14 @@ export async function startMathEnduranceScored(
   }
   const started = new Date(now);
   const ends = new Date(now + MATH_ENDURANCE_TOTAL_DURATION_SEC * 1000);
-  const problem = { ...generateProblem(), block: 1 };
+  const issued = issueProblems();
   const saved = await saveSession({
     ...row,
     status: 'scored',
     scored_started_at: started.toISOString(),
     scored_ends_at: ends.toISOString(),
-    current_problem: problem,
+    issued_problems: issued,
+    current_problem: { ...issued[0], block: 1 },
     answers: [],
   });
   return viewFromRow(saved, now);
@@ -314,38 +345,30 @@ export async function answerMathEnduranceScored(
   testId: number,
   rawAnswer: unknown
 ): Promise<MathEnduranceSessionView> {
-  const digit = parseAnswerDigit(rawAnswer);
   let row = await loadSession(participantId, testId);
   if (!row) throw new Error('Sesi Math Endurance tidak ditemukan.');
   const now = Date.now();
   row = await finalizeIfNeeded(row, now);
-  if (row.status !== 'scored') return viewFromRow(row, now);
-  if (digit == null) {
-    row = await ensureCurrentProblem(row, now);
+  const startedAt = row.scored_started_at;
+  const endsAt = row.scored_ends_at;
+  if (row.status !== 'scored' || !startedAt || !endsAt) {
     return viewFromRow(row, now);
   }
-  if (!row.scored_started_at) return viewFromRow(row, now);
-  const block = scoredBlockAt(row.scored_started_at, now);
-  if (block > 10) {
-    row = await finalizeIfNeeded(row, now);
-    return viewFromRow(row, now);
+  if (!row.issued_problems.length) {
+    const issued = issueProblems();
+    row = await saveSession({ ...row, issued_problems: issued });
   }
-  row = await ensureCurrentProblem(row, now);
-  const problem = row.current_problem;
-  if (!problem) return viewFromRow(row, now);
-  const recorded: MathEnduranceRecordedAnswer = {
-    block,
-    a: problem.a,
-    b: problem.b,
-    answer: digit,
-    answered_at: new Date(now).toISOString(),
-  };
-  const nextProblem = { ...generateProblem(), block };
-  const saved = await saveSession({
-    ...row,
-    answers: [...row.answers, recorded],
-    current_problem: nextProblem,
+  const incoming = readIncomingAnswers(rawAnswer);
+  if (incoming.length === 0) return viewFromRow(row, now);
+  const applied = applyScoredAnswers({
+    issued: row.issued_problems,
+    existing: row.answers,
+    incoming,
+    startedAt,
+    endsAt,
+    serverNow: now,
   });
+  const saved = await saveSession({ ...row, answers: applied.answers });
   return viewFromRow(saved, now);
 }
 
@@ -358,18 +381,27 @@ export async function syncMathEnduranceSession(
 
 export async function finalizeMathEnduranceSession(
   participantId: number,
-  testId: number
-): Promise<{ view: MathEnduranceSessionView; scoring: MathEnduranceScore | null }> {
+  testId: number,
+  lastSeq = 0
+): Promise<{ view: MathEnduranceSessionView; scoring: MathEnduranceScore | null; missing: number[] }> {
   let row = await loadSession(participantId, testId);
   if (!row) throw new Error('Sesi Math Endurance tidak ditemukan.');
   const now = Date.now();
-  row = await finalizeIfNeeded(row, now);
+  if (row.status === 'scored' && row.scored_ends_at && scoredWindowEnded(row.scored_ends_at, now)) {
+    const missing = missingSeqs(row.answers, lastSeq);
+    if (missing.length > 0 && !graceElapsed(row.scored_ends_at, now)) {
+      return { view: viewFromRow(row, now), scoring: null, missing };
+    }
+    row = await finalizeIfNeeded(row, now, true);
+  } else {
+    row = await finalizeIfNeeded(row, now);
+  }
   if (row.status !== 'completed') {
-    return { view: viewFromRow(row, now), scoring: null };
+    return { view: viewFromRow(row, now), scoring: null, missing: missingSeqs(row.answers, lastSeq) };
   }
   const scoring = calculateMathEnduranceScore({ answers: row.answers });
   await persistResult(participantId, testId, row.answers);
-  return { view: viewFromRow(row, now), scoring };
+  return { view: viewFromRow(row, now), scoring, missing: [] };
 }
 
 export async function loadCompletedMathEnduranceAnswers(

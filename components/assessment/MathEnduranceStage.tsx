@@ -9,18 +9,36 @@ import {
   MATH_ENDURANCE_TEST_INSTRUCTIONS,
 } from '@/lib/scoring/mathEndurance';
 
+interface IssuedProblem {
+  a: number;
+  b: number;
+}
+
+interface PendingAnswer {
+  seq: number;
+  a: number;
+  b: number;
+  answer: number;
+  entered_at: string;
+  block: number;
+}
+
 interface SessionView {
   status: 'practice' | 'ready' | 'scored' | 'completed';
   practice_index: number;
   practice_count: number;
-  problem: { a: number; b: number } | null;
+  problem: IssuedProblem | null;
   current_block: number | null;
   remaining_ms: number;
   block_remaining_ms: number;
   server_now: string;
+  scored_started_at?: string | null;
   scored_ends_at: string | null;
   completed: boolean;
   practice_feedback: { correct: boolean; expected: number } | null;
+  issued_problems?: IssuedProblem[];
+  accepted_seqs?: number[];
+  last_accepted_seq?: number;
 }
 
 interface MathEnduranceStageProps {
@@ -37,6 +55,28 @@ function formatClock(ms: number): string {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+function storageKey(participantId: number, testId: number): string {
+  return `math-endurance:${participantId}:${testId}`;
+}
+
+function readPending(participantId: number, testId: number): PendingAnswer[] {
+  try {
+    const raw = localStorage.getItem(storageKey(participantId, testId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePending(participantId: number, testId: number, pending: PendingAnswer[]) {
+  try {
+    localStorage.setItem(storageKey(participantId, testId), JSON.stringify(pending));
+  } catch {
+    // Private mode can reject storage. The in-memory queue still retries while the page stays open.
+  }
 }
 
 export function MathEnduranceStage({
@@ -57,8 +97,17 @@ export function MathEnduranceStage({
   const [nowTick, setNowTick] = useState(0);
   const [clockOffset, setClockOffset] = useState(0);
   const [endsAtMs, setEndsAtMs] = useState<number | null>(null);
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
+  const [localProblem, setLocalProblem] = useState<IssuedProblem | null>(null);
+  const [phonePad, setPhonePad] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const completeOnce = useRef(false);
+  const issuedRef = useRef<IssuedProblem[]>([]);
+  const nextSeqRef = useRef(1);
+  const pendingRef = useRef<PendingAnswer[]>([]);
+  const flushingRef = useRef(false);
+  const finishingRef = useRef(false);
+  const statusRef = useRef<SessionView['status'] | null>(null);
 
   const post = useCallback(
     async (action: string, extra?: Record<string, unknown>) => {
@@ -75,41 +124,91 @@ export function MathEnduranceStage({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Gagal memuat tes.');
+        const err = new Error(data.error || 'Gagal memuat tes.') as Error & { status?: number; session?: SessionView };
+        err.status = res.status;
+        err.session = data.session;
+        throw err;
       }
       return data.session as SessionView;
     },
     [assessmentToken, participantId, testId]
   );
 
-  const applySession = useCallback((next: SessionView) => {
-    setSession(next);
-    const serverNow = new Date(next.server_now).getTime();
-    setClockOffset(serverNow - Date.now());
-    setEndsAtMs(next.scored_ends_at ? new Date(next.scored_ends_at).getTime() : null);
-    setNowTick(Date.now());
-    if (next.status !== 'practice' && next.status !== 'ready') setShowInstructions(false);
-    if (next.status === 'ready' || next.status === 'scored' || next.status === 'completed') {
-      setHasAgreed(true);
+  const serverNow = useCallback(() => Date.now() + clockOffset, [clockOffset]);
+
+  const applySession = useCallback(
+    (next: SessionView) => {
+      setSession(next);
+      statusRef.current = next.status;
+      const aligned = new Date(next.server_now).getTime();
+      setClockOffset(aligned - Date.now());
+      setEndsAtMs(next.scored_ends_at ? new Date(next.scored_ends_at).getTime() : null);
+      setStartedAtMs(next.scored_started_at ? new Date(next.scored_started_at).getTime() : null);
+      setNowTick(Date.now());
+      if (next.status !== 'practice' && next.status !== 'ready') setShowInstructions(false);
+      if (next.status === 'ready' || next.status === 'scored' || next.status === 'completed') {
+        setHasAgreed(true);
+      }
+      if (next.practice_feedback) {
+        setFeedback(
+          next.practice_feedback.correct
+            ? 'Benar.'
+            : `Salah. Jawaban yang benar: ${next.practice_feedback.expected}.`
+        );
+      }
+      if (next.status === 'scored' && next.issued_problems?.length) {
+        issuedRef.current = next.issued_problems;
+        const accepted = new Set(next.accepted_seqs || []);
+        const pending = pendingRef.current.filter((item) => !accepted.has(item.seq));
+        pendingRef.current = pending;
+        writePending(participantId, testId, pending);
+        const maxSeq = Math.max(next.last_accepted_seq || 0, ...pending.map((item) => item.seq), 0);
+        nextSeqRef.current = maxSeq + 1;
+        setLocalProblem(next.issued_problems[maxSeq] || null);
+      } else if (next.status === 'practice') {
+        setLocalProblem(next.problem);
+      }
+    },
+    [participantId, testId]
+  );
+
+  const flushPending = useCallback(async () => {
+    if (flushingRef.current) return;
+    if (pendingRef.current.length === 0) return;
+    flushingRef.current = true;
+    try {
+      const batch = [...pendingRef.current].sort((a, b) => a.seq - b.seq);
+      const next = await post('scored_answers', { answers: batch });
+      const accepted = new Set(next.accepted_seqs || []);
+      pendingRef.current = pendingRef.current.filter((item) => !accepted.has(item.seq));
+      writePending(participantId, testId, pendingRef.current);
+      setError(null);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Jawaban belum tersimpan. Mencoba lagi.');
+    } finally {
+      flushingRef.current = false;
     }
-    if (next.practice_feedback) {
-      setFeedback(
-        next.practice_feedback.correct
-          ? 'Benar.'
-          : `Salah. Jawaban yang benar: ${next.practice_feedback.expected}.`
-      );
-    }
-  }, []);
+  }, [participantId, post, testId]);
 
   const sync = useCallback(async () => {
     try {
+      pendingRef.current = readPending(participantId, testId);
       const next = await post('sync');
       applySession(next);
       setError(null);
+      void flushPending();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Gagal memuat tes.');
     }
-  }, [applySession, post]);
+  }, [applySession, flushPending, participantId, post, testId]);
+
+  useEffect(() => {
+    const media = window.matchMedia('(pointer: coarse), (max-width: 767px)');
+    const update = () => setPhonePad(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -122,20 +221,32 @@ export function MathEnduranceStage({
     const onVisible = () => {
       if (document.visibilityState === 'visible') void sync();
     };
+    const onOnline = () => {
+      void flushPending();
+    };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     window.addEventListener('pageshow', onVisible);
+    window.addEventListener('online', onOnline);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
       window.removeEventListener('pageshow', onVisible);
+      window.removeEventListener('online', onOnline);
     };
-  }, [sync]);
+  }, [flushPending, sync]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowTick(Date.now()), 200);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void flushPending();
+    }, 800);
+    return () => window.clearInterval(timer);
+  }, [flushPending]);
 
   const remainingMs = useMemo(() => {
     if (!endsAtMs) return session?.remaining_ms || 0;
@@ -151,26 +262,51 @@ export function MathEnduranceStage({
     return 30_000 - (elapsed % 30_000);
   }, [clockOffset, nowTick, session]);
 
-  useEffect(() => {
-    if (session?.status !== 'scored') return;
-    if (remainingMs > 0) return;
-    void (async () => {
-      try {
-        const next = await post('finalize');
-        applySession(next);
-      } catch {
-        void sync();
+  const currentBlock = useMemo(() => {
+    if (!startedAtMs || session?.status !== 'scored') return session?.current_block || 1;
+    const elapsed = Math.max(0, nowTick + clockOffset - startedAtMs);
+    if (elapsed >= MATH_ENDURANCE_BLOCK_COUNT * 30_000) return 10;
+    return Math.floor(elapsed / 30_000) + 1;
+  }, [clockOffset, nowTick, session, startedAtMs]);
+
+  const finishScored = useCallback(async () => {
+    if (finishingRef.current || completeOnce.current) return;
+    finishingRef.current = true;
+    try {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await flushPending();
+        if (pendingRef.current.length === 0) break;
+        await new Promise((resolve) => window.setTimeout(resolve, 500));
       }
-    })();
-  }, [applySession, post, remainingMs, session?.status, sync]);
+      if (pendingRef.current.length > 0) {
+        setError('Masih ada jawaban yang belum tersimpan. Tes belum ditutup.');
+        finishingRef.current = false;
+        return;
+      }
+      const lastSeq = Math.max(0, nextSeqRef.current - 1);
+      const next = await post('finalize', { last_seq: lastSeq });
+      applySession(next);
+      try {
+        localStorage.removeItem(storageKey(participantId, testId));
+      } catch {
+        // ignore
+      }
+    } catch (err: unknown) {
+      const sessionFromError = err && typeof err === 'object' && 'session' in err ? (err as { session?: SessionView }).session : null;
+      if (sessionFromError) applySession(sessionFromError);
+      setError(err instanceof Error ? err.message : 'Gagal menutup tes.');
+      finishingRef.current = false;
+    }
+  }, [applySession, flushPending, participantId, post, testId]);
 
   useEffect(() => {
     if (session?.status !== 'scored') return;
-    const poll = window.setInterval(() => {
-      void sync();
-    }, 4000);
-    return () => window.clearInterval(poll);
-  }, [session?.status, sync]);
+    if (remainingMs > 0) return;
+    const timer = window.setTimeout(() => {
+      void finishScored();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [finishScored, remainingMs, session?.status]);
 
   useEffect(() => {
     if (session?.status === 'completed' && !completeOnce.current) {
@@ -180,33 +316,51 @@ export function MathEnduranceStage({
   }, [onComplete, session?.status]);
 
   useEffect(() => {
-    if (session?.status === 'practice' || session?.status === 'scored') {
+    if (!phonePad && (session?.status === 'practice' || session?.status === 'scored')) {
       inputRef.current?.focus();
     }
-  }, [session?.problem?.a, session?.problem?.b, session?.status]);
+  }, [localProblem?.a, localProblem?.b, phonePad, session?.status]);
 
-  const submitDigit = async (value: string) => {
-    if (!session || busy) return;
+  const submitDigit = (value: string) => {
+    if (!session) return;
     const trimmed = value.trim();
     if (!trimmed) return;
     const last = trimmed.slice(-1);
     if (!/^[0-9]$/.test(last)) return;
-    setBusy(true);
     setDigit('');
-    try {
-      if (session.status === 'practice') {
-        const next = await post('practice_answer', { answer: last });
-        applySession(next);
-      } else if (session.status === 'scored') {
-        setFeedback(null);
-        const next = await post('scored_answer', { answer: last });
-        applySession(next);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan jawaban.');
-    } finally {
-      setBusy(false);
+
+    if (session.status === 'practice') {
+      if (busy) return;
+      setBusy(true);
+      void post('practice_answer', { answer: last })
+        .then((next) => applySession(next))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Gagal menyimpan jawaban.'))
+        .finally(() => setBusy(false));
+      return;
     }
+
+    if (session.status !== 'scored' || !startedAtMs || !endsAtMs) return;
+    const enteredMs = serverNow();
+    if (enteredMs >= endsAtMs) return;
+    const problem = localProblem;
+    if (!problem) return;
+    const seq = nextSeqRef.current;
+    const elapsed = Math.max(0, enteredMs - startedAtMs);
+    const block = Math.min(10, Math.floor(elapsed / 30_000) + 1);
+    const pending: PendingAnswer = {
+      seq,
+      a: problem.a,
+      b: problem.b,
+      answer: Number(last),
+      entered_at: new Date(enteredMs).toISOString(),
+      block,
+    };
+    nextSeqRef.current = seq + 1;
+    pendingRef.current = [...pendingRef.current, pending];
+    writePending(participantId, testId, pendingRef.current);
+    setLocalProblem(issuedRef.current[seq] || null);
+    setFeedback(null);
+    void flushPending();
   };
 
   const startPractice = () => {
@@ -328,6 +482,7 @@ export function MathEnduranceStage({
     );
   }
 
+  const shown = session.status === 'scored' ? localProblem : session.problem;
   const pad = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
   return (
@@ -340,7 +495,7 @@ export function MathEnduranceStage({
             </span>
           ) : (
             <span>
-              Blok {session.current_block || 1}/{MATH_ENDURANCE_BLOCK_COUNT}
+              Blok {currentBlock}/{MATH_ENDURANCE_BLOCK_COUNT}
             </span>
           )}
           {session.status === 'scored' ? (
@@ -354,7 +509,7 @@ export function MathEnduranceStage({
         <div className="p-6 text-center space-y-4">
           <p className="text-xs text-slate-500">{MATH_ENDURANCE_RULE_TEXT}</p>
           <div className="text-6xl sm:text-7xl font-black tracking-widest text-slate-900 py-6">
-            {session.problem ? `${session.problem.a} + ${session.problem.b}` : '—'}
+            {shown ? `${shown.a} + ${shown.b}` : '—'}
           </div>
           {session.status === 'practice' && feedback ? (
             <p className={`text-sm font-bold ${feedback.startsWith('Benar') ? 'text-emerald-600' : 'text-red-600'}`}>
@@ -364,34 +519,43 @@ export function MathEnduranceStage({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void submitDigit(digit);
+              submitDigit(inputRef.current?.value || digit);
             }}
             className="flex justify-center"
           >
             <input
               ref={inputRef}
               value={digit}
-              inputMode="numeric"
+              readOnly={phonePad}
+              inputMode={phonePad ? 'none' : 'numeric'}
               autoComplete="off"
               aria-label="Jawaban angka belakang"
               onChange={(event) => {
+                if (phonePad) return;
                 const next = event.target.value.replace(/\D/g, '').slice(-1);
                 setDigit(next);
+              }}
+              onKeyDown={(event) => {
+                if (phonePad) {
+                  event.preventDefault();
+                  return;
+                }
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  submitDigit(event.currentTarget.value || digit);
+                }
               }}
               className="w-28 text-center text-4xl font-bold border-2 border-slate-200 focus:border-slate-400 rounded-xl py-3 outline-none"
             />
           </form>
           <p className="hidden text-xs text-slate-400 md:block">Tekan Enter untuk menjawab. Jawaban kosong tidak dihitung.</p>
           <p className="text-xs text-slate-400 md:hidden">Ketuk angka pada papan tombol untuk menjawab. Jawaban kosong tidak dihitung.</p>
-          <div className="grid grid-cols-3 gap-2 md:hidden">
+          <div className={`grid grid-cols-3 gap-2 ${phonePad ? '' : 'md:hidden'}`}>
             {pad.map((key) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => {
-                  setDigit(key);
-                  void submitDigit(key);
-                }}
+                onClick={() => submitDigit(key)}
                 className="py-4 rounded-xl bg-slate-100 text-2xl font-bold text-slate-800 active:scale-95"
               >
                 {key}

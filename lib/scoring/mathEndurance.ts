@@ -62,11 +62,14 @@ export interface MathEnduranceProblem {
 }
 
 export interface MathEnduranceRecordedAnswer {
+  seq?: number;
   block: number;
   a: number;
   b: number;
   answer: number;
   answered_at?: string;
+  entered_at?: string;
+  received_at?: string;
 }
 
 export interface MathEnduranceBlockTally {
@@ -211,25 +214,79 @@ function roundTo(value: number, digits: number): number {
   return rounded / factor;
 }
 
+function formatIdDecimal(value: number, digits: number): string {
+  return roundTo(value, digits).toFixed(digits).replace('.', ',');
+}
+
 export function formatSpeedDisplay(speed: number): string {
-  return roundTo(speed, 1).toFixed(1);
+  return formatIdDecimal(speed, 1);
 }
 
 export function formatAccuracyDisplay(accuracy: number | null): string {
   if (accuracy == null || !Number.isFinite(accuracy)) return 'Tidak tersedia';
-  return `${roundTo(accuracy, 1).toFixed(1)}%`;
+  return `${formatIdDecimal(accuracy, 1)}%`;
 }
 
 export function formatStabilityDisplay(stability: number): string {
-  return roundTo(stability, 2).toFixed(2);
+  return formatIdDecimal(stability, 2);
 }
 
 export function formatSlopeDisplay(slope: number): string {
   const rounded = roundTo(slope, 1);
-  const text = Math.abs(rounded).toFixed(1);
+  const text = formatIdDecimal(Math.abs(rounded), 1);
   if (rounded > 0) return `+${text}`;
   if (rounded < 0) return `-${text}`;
   return text;
+}
+
+const SPEED_MEANING: Record<SpeedCategory, string> = {
+  'Sangat Cepat': 'Rata-rata jawaban benar per blok berada pada 25 soal atau lebih.',
+  Cepat: 'Rata-rata jawaban benar per blok berada pada 20 sampai di bawah 25 soal.',
+  'Rata-rata': 'Rata-rata jawaban benar per blok berada pada 14 sampai di bawah 20 soal.',
+  Lambat: 'Rata-rata jawaban benar per blok berada di bawah 14 soal.',
+};
+
+const ACCURACY_MEANING: Record<AccuracyCategory, string> = {
+  'Sangat Teliti': 'Sekurangnya 95% soal yang dikerjakan dijawab benar.',
+  Teliti: 'Persentase jawaban benar berada pada 90% sampai di bawah 95%.',
+  'Cukup Teliti': 'Persentase jawaban benar berada pada 80% sampai di bawah 90%.',
+  'Rawan Ceroboh': 'Persentase jawaban benar berada di bawah 80%.',
+};
+
+const STABILITY_MEANING: Record<StabilityCategory, string> = {
+  'Sangat Konsisten': 'Simpangan baku jumlah benar tiap blok paling besar 2,0, sehingga naik-turunnya kecil.',
+  Konsisten: 'Simpangan baku jumlah benar tiap blok lebih dari 2,0 dan paling besar 4,0.',
+  Fluktuatif: 'Simpangan baku jumlah benar tiap blok lebih dari 4,0, sehingga jumlah benar tiap blok naik-turun lebih jauh dari rata-ratanya.',
+};
+
+const SLOPE_MEANING: Record<SlopeCategory, string> = {
+  'Meningkat (Adaptif)': 'Rata-rata benar pada blok 6–10 lebih tinggi sekurang-kurangnya 2,0 soal dibanding blok 1–5.',
+  'Sangat Tahan Tekanan': 'Selisih rata-rata benar paruh akhir dikurangi paruh awal berada pada −1,5 sampai di bawah +2,0.',
+  'Rentan Kelelahan': 'Rata-rata benar pada blok 6–10 lebih rendah lebih dari 1,5 soal dibanding blok 1–5.',
+};
+
+export function buildMathEnduranceInterpretation(input: {
+  speedCategory: SpeedCategory;
+  accuracyCategory: AccuracyCategory | null;
+  stabilityCategory: StabilityCategory;
+  slopeCategory: SlopeCategory;
+  speed: number;
+  accuracy: number | null;
+}): string {
+  const parts = [
+    `Kecepatan Kerja adalah rata-rata jumlah soal yang dijawab benar per blok. ${SPEED_MEANING[input.speedCategory]}`,
+    input.accuracyCategory
+      ? `Ketelitian adalah persentase jawaban benar dari total soal yang dikerjakan. ${ACCURACY_MEANING[input.accuracyCategory]}`
+      : MATH_ENDURANCE_ACCURACY_UNAVAILABLE,
+    `Stabilitas Ritme adalah seberapa jauh jumlah benar tiap blok naik-turun dari rata-ratanya. Makin kecil angkanya, makin stabil. ${STABILITY_MEANING[input.stabilityCategory]}`,
+    `Kurva Ketahanan adalah rata-rata benar pada blok 6–10 dikurangi rata-rata benar pada blok 1–5. ${SLOPE_MEANING[input.slopeCategory]}`,
+  ];
+  if (input.speed >= 20 && input.accuracy != null && input.accuracy < 80) {
+    parts.push(
+      'Jangan hanya melihat Kecepatan Kerja saja. Kandidat yang cepat tetapi akurasinya di bawah 80% (Rawan Ceroboh) berisiko tinggi menghasilkan banyak kesalahan.'
+    );
+  }
+  return parts.join(' ');
 }
 
 function emptyBlocks(): MathEnduranceBlockTally[] {
@@ -291,14 +348,14 @@ export function scoreFromBlockTallies(blocks: MathEnduranceBlockTally[]): MathEn
     chartNotes.push(MATH_ENDURANCE_CHART_FATIGUE_WARNING);
   }
 
-  const interpretationParts = [
-    `Kecepatan Kerja ${formatSpeedDisplay(speed)} soal/blok (${speedCategory}).`,
-    accuracyCategory
-      ? `Ketelitian ${formatAccuracyDisplay(accuracy)} (${accuracyCategory}).`
-      : MATH_ENDURANCE_ACCURACY_UNAVAILABLE,
-    `Stabilitas Ritme ${formatStabilityDisplay(stability)} (${stabilityCategory}).`,
-    `Kurva Ketahanan ${formatSlopeDisplay(slope)} (${slopeCategory}).`,
-  ];
+  const interpretation = buildMathEnduranceInterpretation({
+    speedCategory,
+    accuracyCategory,
+    stabilityCategory,
+    slopeCategory,
+    speed,
+    accuracy,
+  });
 
   return {
     completed: true,
@@ -322,7 +379,7 @@ export function scoreFromBlockTallies(blocks: MathEnduranceBlockTally[]): MathEn
     slope_display: formatSlopeDisplay(slope),
     slope_category: slopeCategory,
     candidate_types: candidateTypes,
-    interpretation: interpretationParts.join(' '),
+    interpretation,
     chart_notes: chartNotes,
   };
 }
@@ -347,13 +404,17 @@ export function readRecordedAnswers(raw: unknown): MathEnduranceRecordedAnswer[]
     const a = Number(row.a);
     const b = Number(row.b);
     const answer = parseAnswerDigit(row.answer);
+    const seq = Number(row.seq);
     if (!Number.isInteger(block) || answer == null) continue;
     answers.push({
+      seq: Number.isInteger(seq) && seq > 0 ? seq : undefined,
       block,
       a,
       b,
       answer,
       answered_at: typeof row.answered_at === 'string' ? row.answered_at : undefined,
+      entered_at: typeof row.entered_at === 'string' ? row.entered_at : undefined,
+      received_at: typeof row.received_at === 'string' ? row.received_at : undefined,
     });
   }
   return answers;
@@ -393,31 +454,39 @@ export function mathEnduranceReportModel(
       ? calculateMathEnduranceScore(scoring)
       : null;
   if (!score) return null;
+  const interpretation = buildMathEnduranceInterpretation({
+    speedCategory: score.speed_category,
+    accuracyCategory: score.accuracy_category,
+    stabilityCategory: score.stability_category,
+    slopeCategory: score.slope_category,
+    speed: score.speed,
+    accuracy: score.accuracy,
+  });
   return {
     title: MATH_ENDURANCE_TEST_NAME,
     whatItMeasures: MATH_ENDURANCE_WHAT_IT_MEASURES,
-    interpretation: score.interpretation,
+    interpretation,
     chartTitle: MATH_ENDURANCE_CHART_TITLE,
     chartNotes: score.chart_notes,
     indicators: [
       {
         label: 'Kecepatan Kerja',
-        value: `${score.speed_display} soal/blok`,
+        value: `${formatSpeedDisplay(score.speed)} soal/blok`,
         category: score.speed_category,
       },
       {
         label: 'Ketelitian',
-        value: score.accuracy_display,
+        value: formatAccuracyDisplay(score.accuracy),
         category: score.accuracy_category || 'Tidak tersedia',
       },
       {
         label: 'Stabilitas Ritme',
-        value: score.stability_display,
+        value: formatStabilityDisplay(score.stability),
         category: score.stability_category,
       },
       {
         label: 'Kurva Ketahanan',
-        value: score.slope_display,
+        value: formatSlopeDisplay(score.slope),
         category: score.slope_category,
       },
     ],

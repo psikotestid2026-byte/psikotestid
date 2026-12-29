@@ -465,6 +465,7 @@ export const math_endurance_sessions = pgTable('math_endurance_sessions', {
   scored_started_at: timestamp('scored_started_at', { withTimezone: true }),
   scored_ends_at: timestamp('scored_ends_at', { withTimezone: true }),
   current_problem: jsonb('current_problem'),
+  issued_problems: jsonb('issued_problems').notNull().default([]),
   answers: jsonb('answers').notNull().default([]),
   completed_at: timestamp('completed_at', { withTimezone: true }),
   created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

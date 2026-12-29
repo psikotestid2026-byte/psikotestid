@@ -120,15 +120,23 @@ export async function POST(req: Request) {
       const session = await startMathEnduranceScored(participantId, testId);
       return NextResponse.json({ success: true, session });
     }
-    if (action === 'scored_answer') {
-      const session = await answerMathEnduranceScored(participantId, testId, body?.answer);
+    if (action === 'scored_answer' || action === 'scored_answers') {
+      const payload = action === 'scored_answers' ? body?.answers : body;
+      const session = await answerMathEnduranceScored(participantId, testId, payload);
       return NextResponse.json({ success: true, session });
     }
     if (action === 'finalize') {
-      const result = await finalizeMathEnduranceSession(participantId, testId);
+      const result = await finalizeMathEnduranceSession(participantId, testId, Number(body?.last_seq) || 0);
       if (!result.scoring) {
         return NextResponse.json(
-          { success: false, error: 'Tes masih berlangsung.', session: result.view },
+          {
+            success: false,
+            error: result.missing.length
+              ? 'Masih ada jawaban yang belum tersimpan.'
+              : 'Tes masih berlangsung.',
+            session: result.view,
+            missing: result.missing,
+          },
           { status: 409 }
         );
       }
