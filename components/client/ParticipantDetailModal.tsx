@@ -7,6 +7,7 @@ import { ActionPillLink, Button } from '@/components/ui/Button';
 import { DiscThreeCharts } from '@/components/reports/DiscCharts';
 import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards';
 import { SswResultCards } from '@/components/reports/SswResultCards';
+import { MathEnduranceResultCards } from '@/components/reports/MathEnduranceResultCards';
 import { CandidateInfoList } from '@/components/reports/CandidateInfoList';
 import { DiscScoreResult } from '@/lib/scoring/disc';
 
@@ -77,6 +78,7 @@ export function ParticipantDetailModal({ participant, onClose }: ParticipantDeta
 
           <ScreeningResultCards results={testResults} />
           <SswResultCards results={testResults} />
+          <MathEnduranceResultCards results={testResults} />
 
           {scoring ? (
             <>

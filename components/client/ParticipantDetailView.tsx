@@ -6,6 +6,8 @@ import { ScreeningResultCards } from '@/components/reports/ScreeningResultCards'
 import { SswResultCards } from '@/components/reports/SswResultCards';
 import { CLINICIAN_PENDING_STATUS, isClinicianAdministered, isHiddenSrqReportItem, screeningSummaryText } from '@/lib/scoring/screening';
 import { formatRankedChoiceAnswer, sswSummaryText } from '@/lib/scoring/ssw';
+import { mathEnduranceSummaryText } from '@/lib/scoring/mathEndurance';
+import { MathEnduranceResultCards } from '@/components/reports/MathEnduranceResultCards';
 import { Badge } from '@/components/ui/Badge';
 import { ActionPillLink } from '@/components/ui/Button';
 import {
@@ -255,6 +257,8 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                               isDone = true;
                             } else if (sswSummaryText(r.test_code, sc)) {
                               labelStr = sswSummaryText(r.test_code, sc) || 'Selesai';
+                            } else if (mathEnduranceSummaryText(r.test_code, sc)) {
+                              labelStr = mathEnduranceSummaryText(r.test_code, sc) || 'Selesai';
                               isDone = true;
                             } else if (sc?.score || sc?.wptScore) {
                               labelStr = `Skor: ${sc.score || sc.wptScore}`;
@@ -297,6 +301,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
 
       <ScreeningResultCards results={currentTestResults} />
       <SswResultCards results={currentTestResults} />
+      <MathEnduranceResultCards results={currentTestResults} />
       {pendingClinician.length > 0 ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           {pendingClinician.map((test: any) => (

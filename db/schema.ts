@@ -454,6 +454,28 @@ export const jabatan_mappings = pgTable('jabatan_mappings', {
   };
 });
 
+export const math_endurance_sessions = pgTable('math_endurance_sessions', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  participant_id: bigint('participant_id', { mode: 'number' }).notNull().references(() => participants.id, { onDelete: 'cascade' }),
+  test_id: bigint('test_id', { mode: 'number' }).notNull().references(() => master_tests.id, { onDelete: 'cascade' }),
+  status: varchar('status', { length: 20 }).notNull().default('practice'),
+  practice_index: integer('practice_index').notNull().default(0),
+  practice_problems: jsonb('practice_problems').notNull().default([]),
+  practice_answers: jsonb('practice_answers').notNull().default([]),
+  scored_started_at: timestamp('scored_started_at', { withTimezone: true }),
+  scored_ends_at: timestamp('scored_ends_at', { withTimezone: true }),
+  current_problem: jsonb('current_problem'),
+  answers: jsonb('answers').notNull().default([]),
+  completed_at: timestamp('completed_at', { withTimezone: true }),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => {
+  return {
+    participant_test_uq: unique('math_endurance_sessions_participant_test_uq').on(table.participant_id, table.test_id),
+    participant_idx: index('idx_math_endurance_sessions_participant').on(table.participant_id),
+  };
+});
+
 export const screening_alerts = pgTable('screening_alerts', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   participant_id: bigint('participant_id', { mode: 'number' }).notNull().references(() => participants.id, { onDelete: 'cascade' }),

@@ -9,6 +9,7 @@ import { WelcomeStage } from '@/components/assessment/WelcomeStage';
 import { BiodataStage } from '@/components/assessment/BiodataStage';
 import { InstructionStage } from '@/components/assessment/InstructionStage';
 import { QuestionStage } from '@/components/assessment/QuestionStage';
+import { MathEnduranceStage } from '@/components/assessment/MathEnduranceStage';
 import { TransitionStage, DoneStage } from '@/components/assessment/CompletionStage';
 import { BundleProgress } from '@/components/assessment/BundleProgress';
 import {
@@ -31,6 +32,7 @@ import {
 import { submitBiodata, startBundleSession, saveOpeningProfile } from '../actions';
 import { CLINICIAN_PENDING_STATUS, isIncompleteScore, isSrqCriticalSelection } from '@/lib/scoring/screening';
 import { calculateSswScore, isRankedChoiceComplete } from '@/lib/scoring/ssw';
+import { isMathEnduranceTestCode } from '@/lib/scoring/mathEndurance';
 import {
   isInTestStage,
   birthDateInputValue,
@@ -723,6 +725,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
   };
 
   const currentTest = tests[activeIdx];
+  const isMathEndurance = isMathEnduranceTestCode(currentTest?.code);
   const totalQuestions = currentTest?.questions?.length || 1;
   const brandColor = customer?.brand_color || '#2563eb';
 
@@ -899,7 +902,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Portal Asesmen</div>
           </div>
         </div>
-        {stageForUi === 'questions' && Number(currentTest?.duration_sec) > 0 && (
+        {stageForUi === 'questions' && Number(currentTest?.duration_sec) > 0 && !isMathEndurance && (
           <div className="flex items-center gap-2 bg-red-50 text-red-600 px-4 py-1.5 rounded-full border border-red-100 font-mono font-bold text-sm">
             <Timer className="w-4 h-4" /><span>{formatTime(timeLeft)}</span>
           </div>
@@ -935,7 +938,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         <BundleProgress tests={tests} activeIdx={activeIdx} completedTestIds={completedTestIds} brandColor={brandColor} />
       )}
 
-      {stageForUi === 'questions' && (
+      {stageForUi === 'questions' && !isMathEndurance && (
         <div className="bg-white border-b border-slate-100 px-4 py-2 sticky top-14 z-40">
           <div className="max-w-2xl mx-auto">
             <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">
@@ -1030,8 +1033,20 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
             isSubmitting={isStarting}
           />
         )}
-        {stageForUi === 'instruction' && <InstructionStage currentTest={currentTest} onStart={startTest} brandColor={brandColor} />}
-        {stageForUi === 'questions' && (
+        {(stageForUi === 'instruction' || stageForUi === 'questions') && isMathEndurance && participantId ? (
+          <MathEnduranceStage
+            testId={Number(currentTest.id)}
+            testName={currentTest?.name || 'Math Endurance'}
+            participantId={participantId}
+            assessmentToken={tabToken}
+            brandColor={brandColor}
+            onComplete={() => {
+              void finishActiveTest();
+            }}
+          />
+        ) : null}
+        {stageForUi === 'instruction' && !isMathEndurance && <InstructionStage currentTest={currentTest} onStart={startTest} brandColor={brandColor} />}
+        {stageForUi === 'questions' && !isMathEndurance && (
           <QuestionStage
             currentTest={currentTest}
             currentQ={currentQ}
