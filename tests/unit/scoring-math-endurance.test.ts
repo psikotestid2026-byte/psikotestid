@@ -20,7 +20,7 @@ import {
   scoreFromBlockTallies,
   type MathEnduranceBlockTally,
 } from '@/lib/scoring/mathEndurance';
-import { remainingScoredMs, scoredBlockAt, scoredWindowEnded } from '@/lib/mathEnduranceTiming';
+import { remainingScoredMs, scoredBlockAt, scoredPhaseAt, scoredWindowEnded } from '@/lib/mathEnduranceTiming';
 
 function blocksFrom(correct: number[], wrong: number[]): MathEnduranceBlockTally[] {
   return correct.map((value, index) => ({
@@ -173,14 +173,49 @@ describe('Math Endurance scoring', () => {
 });
 
 describe('Math Endurance timing', () => {
-  it('keeps block index and remaining time on the server clock', () => {
+  it('keeps each block at 30 seconds and inserts a 5-second break after blocks 1-9', () => {
     const started = Date.parse('2026-12-29T00:00:00.000Z');
-    expect(scoredBlockAt(started, started + 1_000)).toBe(1);
-    expect(scoredBlockAt(started, started + 30_000)).toBe(2);
-    expect(scoredBlockAt(started, started + 299_000)).toBe(10);
-    expect(scoredBlockAt(started, started + 300_000)).toBe(11);
-    expect(remainingScoredMs(started + 300_000, started + 120_000)).toBe(180_000);
-    expect(scoredWindowEnded(started + 300_000, started + 300_000)).toBe(true);
+    const ends = started + 345_000;
+    expect(scoredPhaseAt(started, started + 1_000, ends)).toMatchObject({ kind: 'block', block: 1 });
+    expect(scoredPhaseAt(started, started + 29_999, ends)).toMatchObject({ kind: 'block', block: 1 });
+    expect(scoredPhaseAt(started, started + 30_000, ends)).toMatchObject({ kind: 'break', afterBlock: 1, nextBlock: 2 });
+    expect(scoredPhaseAt(started, started + 34_999, ends)).toMatchObject({ kind: 'break', afterBlock: 1 });
+    expect(scoredPhaseAt(started, started + 35_000, ends)).toMatchObject({ kind: 'block', block: 2 });
+    expect(scoredPhaseAt(started, started + 64_999, ends)).toMatchObject({ kind: 'block', block: 2 });
+    expect(scoredPhaseAt(started, started + 65_000, ends)).toMatchObject({ kind: 'break', afterBlock: 2, nextBlock: 3 });
+    for (let block = 1; block <= 9; block += 1) {
+      const blockStart = started + (block - 1) * 35_000;
+      expect(scoredPhaseAt(started, blockStart, ends)).toMatchObject({ kind: 'block', block });
+      expect(scoredPhaseAt(started, blockStart + 29_999, ends)).toMatchObject({ kind: 'block', block });
+      expect(scoredPhaseAt(started, blockStart + 30_000, ends)).toMatchObject({
+        kind: 'break',
+        afterBlock: block,
+        nextBlock: block + 1,
+      });
+      expect(scoredPhaseAt(started, blockStart + 34_999, ends)).toMatchObject({ kind: 'break', afterBlock: block });
+    }
+    expect(scoredPhaseAt(started, started + 315_000, ends)).toMatchObject({ kind: 'block', block: 10 });
+    expect(scoredPhaseAt(started, started + 344_999, ends)).toMatchObject({ kind: 'block', block: 10 });
+    expect(scoredPhaseAt(started, started + 345_000, ends)).toMatchObject({ kind: 'ended' });
+    expect(scoredBlockAt(started, started + 30_000, ends)).toBe(0);
+    expect(remainingScoredMs(ends, started + 120_000)).toBe(225_000);
+    expect(scoredWindowEnded(ends, ends)).toBe(true);
+  });
+
+  it('keeps a legacy continuous session on the earlier 5-minute timeline', () => {
+    const started = Date.parse('2026-12-29T00:00:00.000Z');
+    const ends = started + 300_000;
+    expect(scoredBlockAt(started, started + 30_000, ends)).toBe(2);
+    expect(scoredPhaseAt(started, started + 30_000, ends)).toMatchObject({ kind: 'block', block: 2 });
+    expect(scoredBlockAt(started, started + 300_000, ends)).toBe(11);
+  });
+
+  it('resumes a break with the true remaining time and grants no extra time', () => {
+    const started = Date.parse('2026-12-29T00:00:00.000Z');
+    const ends = started + 345_000;
+    const phase = scoredPhaseAt(started, started + 32_000, ends);
+    expect(phase).toMatchObject({ kind: 'break', afterBlock: 1, remainingMs: 3_000 });
+    expect(remainingScoredMs(ends, started + 32_000)).toBe(313_000);
   });
 });
 
@@ -193,5 +228,14 @@ describe('Math Endurance migration seed', () => {
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS math_endurance_sessions');
     expect(sql).toContain('30000.00');
     expect(sql).toContain('math_endurance');
+  });
+
+  it('updates only Math Endurance rows for the break schedule', () => {
+    const sql = readFileSync('db/migrations/0027_math_endurance_breaks.sql', 'utf8');
+    expect(sql).toContain("WHERE code = 'math_endurance'");
+    expect(sql).toContain('duration_sec = 345');
+    expect(sql).toContain('jeda 5 detik');
+    expect(sql.replace(/ON DELETE CASCADE/g, '')).not.toMatch(/\b(DROP|DELETE|RENAME|TRUNCATE)\b/i);
+    expect(sql).not.toContain('0025_math_endurance');
   });
 });

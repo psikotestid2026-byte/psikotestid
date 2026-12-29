@@ -21,7 +21,7 @@ import {
 import {
   blockRemainingMs,
   remainingScoredMs,
-  scoredBlockAt,
+  scoredPhaseAt,
   scoredWindowEnded,
   type MathEnduranceSessionStatus,
 } from '@/lib/mathEnduranceTiming';
@@ -159,10 +159,15 @@ function viewFromRow(
 ): MathEnduranceSessionView {
   const scored = row.status === 'scored' || row.status === 'completed';
   const remaining = row.scored_ends_at ? remainingScoredMs(row.scored_ends_at, now) : 0;
-  const currentBlock =
-    row.status === 'scored' && row.scored_started_at ? scoredBlockAt(row.scored_started_at, now) : null;
+  const phase =
+    row.status === 'scored' && row.scored_started_at
+      ? scoredPhaseAt(row.scored_started_at, now, row.scored_ends_at)
+      : null;
+  const currentBlock = phase?.kind === 'block' ? phase.block : phase?.kind === 'break' ? phase.afterBlock : null;
   const blockRemaining =
-    row.status === 'scored' && row.scored_started_at ? blockRemainingMs(row.scored_started_at, now) : 0;
+    row.status === 'scored' && row.scored_started_at
+      ? blockRemainingMs(row.scored_started_at, now, row.scored_ends_at)
+      : 0;
 
   return {
     status: row.status,
@@ -224,8 +229,9 @@ async function ensureCurrentProblem(row: SessionRow, now = Date.now()): Promise<
     return saveSession({ ...row, current_problem: problem, practice_problems: problems });
   }
   if (row.status !== 'scored' || !row.scored_started_at) return row;
-  const block = scoredBlockAt(row.scored_started_at, now);
-  if (block > 10) return row;
+  const phase = scoredPhaseAt(row.scored_started_at, now, row.scored_ends_at);
+  if (phase.kind !== 'block') return row;
+  const block = phase.block;
   if (row.current_problem && row.current_problem.block === block) return row;
   const problem = { ...generateProblem(), block };
   return saveSession({ ...row, current_problem: problem });

@@ -1,11 +1,10 @@
 import {
-  MATH_ENDURANCE_BLOCK_COUNT,
   isValidOperand,
   parseAnswerDigit,
   type MathEnduranceProblem,
   type MathEnduranceRecordedAnswer,
 } from '@/lib/scoring/mathEndurance';
-import { scoredBlockAt } from '@/lib/mathEnduranceTiming';
+import { scoredPhaseAt } from '@/lib/mathEnduranceTiming';
 
 /** Problems issued up front so the next item can appear without waiting for the network. */
 export const MATH_ENDURANCE_ISSUED_PROBLEM_COUNT = 4000;
@@ -131,11 +130,16 @@ export function applyScoredAnswers(input: {
       rejected.push({ seq: item.seq, reason: bounded.reason });
       continue;
     }
-    const block = scoredBlockAt(startedAt, bounded.enteredMs);
-    if (block < 1 || block > MATH_ENDURANCE_BLOCK_COUNT) {
+    const phase = scoredPhaseAt(startedAt, bounded.enteredMs, endsAt);
+    if (phase.kind === 'break') {
+      rejected.push({ seq: item.seq, reason: 'during_break' });
+      continue;
+    }
+    if (phase.kind !== 'block') {
       rejected.push({ seq: item.seq, reason: 'outside_blocks' });
       continue;
     }
+    const block = phase.block;
     const recorded: MathEnduranceRecordedAnswer = {
       seq: item.seq,
       block,

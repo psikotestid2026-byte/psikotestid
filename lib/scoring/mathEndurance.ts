@@ -11,8 +11,13 @@ export const MATH_ENDURANCE_TEST_PRICE = 30000;
 export const MATH_ENDURANCE_FORMULA_TYPE = 'math_endurance_kraepelin';
 export const MATH_ENDURANCE_BLOCK_COUNT = 10;
 export const MATH_ENDURANCE_BLOCK_DURATION_SEC = 30;
-export const MATH_ENDURANCE_TOTAL_DURATION_SEC =
+export const MATH_ENDURANCE_BREAK_DURATION_SEC = 5;
+export const MATH_ENDURANCE_BREAK_COUNT = MATH_ENDURANCE_BLOCK_COUNT - 1;
+/** Sessions started before breaks used a continuous 5-minute window. */
+export const MATH_ENDURANCE_LEGACY_DURATION_SEC =
   MATH_ENDURANCE_BLOCK_COUNT * MATH_ENDURANCE_BLOCK_DURATION_SEC;
+export const MATH_ENDURANCE_TOTAL_DURATION_SEC =
+  MATH_ENDURANCE_LEGACY_DURATION_SEC + MATH_ENDURANCE_BREAK_COUNT * MATH_ENDURANCE_BREAK_DURATION_SEC;
 export const MATH_ENDURANCE_PRACTICE_COUNT = 5;
 export const MATH_ENDURANCE_DURATION_SEC = MATH_ENDURANCE_TOTAL_DURATION_SEC;
 
@@ -20,7 +25,7 @@ export const MATH_ENDURANCE_TEST_DESCRIPTION =
   'Tes penjumlahan berkecepatan dengan metode Kraepelin/Pauli. Mengukur ritme kerja, ketelitian, kestabilan fokus, dan daya tahan terhadap kelelahan saat mengerjakan tugas rutin berulang di bawah tekanan waktu.';
 
 export const MATH_ENDURANCE_TEST_INSTRUCTIONS =
-  'Kerjakan penjumlahan dua angka satuan. Jika hasil 10 atau lebih, masukkan hanya angka belakangnya. Tes terdiri dari 10 blok, masing-masing 30 detik, berjalan terus-menerus.';
+  'Kerjakan penjumlahan dua angka satuan. Jika hasil 10 atau lebih, masukkan hanya angka belakangnya. Tes terdiri dari 10 blok, masing-masing 30 detik. Setiap blok berjalan terus-menerus. Setelah blok 1 sampai 9 ada jeda 5 detik. Sesi dinilai berlangsung 5 menit 45 detik.';
 
 export const MATH_ENDURANCE_RULE_TEXT =
   'Jika hasil 10 atau lebih, masukkan hanya angka belakangnya. Contoh: 6 + 6 = 12, jawaban yang dimasukkan adalah 2. Jumlah 10 dijawab 0.';
@@ -29,7 +34,7 @@ export const MATH_ENDURANCE_ACCURACY_UNAVAILABLE =
   'Ketelitian tidak dapat dihitung karena tidak ada soal yang dijawab.';
 
 export const MATH_ENDURANCE_WHAT_IT_MEASURES =
-  'Kandidat mengerjakan penjumlahan sederhana secara terus-menerus dalam 10 blok × 30 detik. Tes ini mengukur ritme kerja, ketelitian, kestabilan fokus, dan daya tahan terhadap kelelahan saat mengerjakan tugas rutin berulang di bawah tekanan waktu.';
+  'Kandidat mengerjakan penjumlahan sederhana dalam 10 blok × 30 detik, dengan jeda 5 detik setelah blok 1 sampai 9. Tes ini mengukur ritme kerja, ketelitian, kestabilan fokus, dan daya tahan terhadap kelelahan saat mengerjakan tugas rutin berulang di bawah tekanan waktu.';
 
 export const MATH_ENDURANCE_CHART_TITLE = 'Dinamika Ritme & Kurva Kerja';
 
@@ -509,6 +514,9 @@ export function mathEnduranceScoringConfigData(): Record<string, unknown> {
     administration_mode: 'self',
     blocks: MATH_ENDURANCE_BLOCK_COUNT,
     block_duration_sec: MATH_ENDURANCE_BLOCK_DURATION_SEC,
+    break_duration_sec: MATH_ENDURANCE_BREAK_DURATION_SEC,
+    break_count: MATH_ENDURANCE_BREAK_COUNT,
+    total_duration_sec: MATH_ENDURANCE_TOTAL_DURATION_SEC,
     practice_count: MATH_ENDURANCE_PRACTICE_COUNT,
     operand_min: 1,
     operand_max: 9,
@@ -531,6 +539,8 @@ export function mathEnduranceQuestionDefinition(): {
       rule: MATH_ENDURANCE_RULE_TEXT,
       blocks: MATH_ENDURANCE_BLOCK_COUNT,
       block_duration_sec: MATH_ENDURANCE_BLOCK_DURATION_SEC,
+      break_duration_sec: MATH_ENDURANCE_BREAK_DURATION_SEC,
+      break_count: MATH_ENDURANCE_BREAK_COUNT,
       practice_count: MATH_ENDURANCE_PRACTICE_COUNT,
       operand_min: 1,
       operand_max: 9,
