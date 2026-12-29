@@ -7,7 +7,7 @@ import {
 } from '@/lib/mathEnduranceAnswers';
 
 const started = Date.parse('2026-12-29T00:00:00.000Z');
-const ends = started + 300_000;
+const ends = started + 345_000;
 const issued = [
   { a: 1, b: 2 },
   { a: 3, b: 4 },
@@ -53,9 +53,22 @@ describe('Math Endurance answer intake', () => {
     expect(second.duplicates).toEqual([1]);
   });
 
+  it('rejects an answer whose entry time falls inside a break', () => {
+    const result = applyScoredAnswers({
+      issued,
+      existing: [],
+      incoming: [{ seq: 1, a: 1, b: 2, answer: 3, entered_at: new Date(started + 32_000).toISOString() }],
+      startedAt: started,
+      endsAt: ends,
+      serverNow: started + 32_400,
+    });
+    expect(result.answers).toHaveLength(0);
+    expect(result.rejected).toEqual([{ seq: 1, reason: 'during_break' }]);
+  });
+
   it('counts a late answer in the block where it was entered', () => {
     const entered = started + 29_500;
-    const received = started + 31_000;
+    const received = started + 32_000;
     const result = applyScoredAnswers({
       issued,
       existing: [],
@@ -70,6 +83,7 @@ describe('Math Endurance answer intake', () => {
   it('accepts an answer entered just before the test ends and received during the grace window', () => {
     const entered = ends - 200;
     const received = ends + 1_500;
+    expect(entered).toBeGreaterThan(started + 315_000);
     const result = applyScoredAnswers({
       issued,
       existing: [],

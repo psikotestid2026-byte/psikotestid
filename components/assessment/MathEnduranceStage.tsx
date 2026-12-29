@@ -8,6 +8,7 @@ import {
   MATH_ENDURANCE_RULE_TEXT,
   MATH_ENDURANCE_TEST_INSTRUCTIONS,
 } from '@/lib/scoring/mathEndurance';
+import { scoredPhaseAt, type MathEndurancePhase } from '@/lib/mathEnduranceTiming';
 
 interface IssuedProblem {
   a: number;
@@ -102,6 +103,10 @@ export function MathEnduranceStage({
   const [phonePad, setPhonePad] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const completeOnce = useRef(false);
+  const breakLockRef = useRef(false);
+  const heldFromBreakRef = useRef(new Set<string>());
+  const pointerFromBreakRef = useRef(false);
+  const phaseRef = useRef<MathEndurancePhase | null>(null);
   const issuedRef = useRef<IssuedProblem[]>([]);
   const nextSeqRef = useRef(1);
   const pendingRef = useRef<PendingAnswer[]>([]);
@@ -253,21 +258,47 @@ export function MathEnduranceStage({
     return Math.max(0, endsAtMs - (nowTick + clockOffset));
   }, [clockOffset, endsAtMs, nowTick, session]);
 
-  const blockRemainingMs = useMemo(() => {
-    if (!session?.scored_ends_at || session.status !== 'scored') return 0;
-    const ends = new Date(session.scored_ends_at).getTime();
-    const started = ends - MATH_ENDURANCE_BLOCK_COUNT * 30_000;
-    const elapsed = Math.max(0, nowTick + clockOffset - started);
-    if (elapsed >= MATH_ENDURANCE_BLOCK_COUNT * 30_000) return 0;
-    return 30_000 - (elapsed % 30_000);
-  }, [clockOffset, nowTick, session]);
+  const phase = useMemo(() => {
+    if (!startedAtMs || session?.status !== 'scored') return null;
+    return scoredPhaseAt(startedAtMs, nowTick + clockOffset, endsAtMs);
+  }, [clockOffset, endsAtMs, nowTick, session?.status, startedAtMs]);
 
-  const currentBlock = useMemo(() => {
-    if (!startedAtMs || session?.status !== 'scored') return session?.current_block || 1;
-    const elapsed = Math.max(0, nowTick + clockOffset - startedAtMs);
-    if (elapsed >= MATH_ENDURANCE_BLOCK_COUNT * 30_000) return 10;
-    return Math.floor(elapsed / 30_000) + 1;
-  }, [clockOffset, nowTick, session, startedAtMs]);
+  const onBreak = phase?.kind === 'break';
+  const blockRemainingMs = phase?.kind === 'block' ? phase.remainingMs : 0;
+  const breakRemainingMs = phase?.kind === 'break' ? phase.remainingMs : 0;
+  const currentBlock = phase?.kind === 'block' ? phase.block : phase?.kind === 'break' ? phase.afterBlock : session?.current_block || 1;
+
+  useEffect(() => {
+    phaseRef.current = phase;
+    const locked = phase?.kind === 'break';
+    breakLockRef.current = locked;
+    if (!locked) return;
+    const timer = window.setTimeout(() => setDigit(''), 0);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (session?.status !== 'scored') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (breakLockRef.current) {
+        heldFromBreakRef.current.add(event.key);
+        event.preventDefault();
+        return;
+      }
+      if (heldFromBreakRef.current.has(event.key)) {
+        event.preventDefault();
+      }
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      heldFromBreakRef.current.delete(event.key);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
+  }, [session?.status]);
 
   const finishScored = useCallback(async () => {
     if (finishingRef.current || completeOnce.current) return;
@@ -316,13 +347,15 @@ export function MathEnduranceStage({
   }, [onComplete, session?.status]);
 
   useEffect(() => {
-    if (!phonePad && (session?.status === 'practice' || session?.status === 'scored')) {
+    if (phonePad) return;
+    if (session?.status === 'practice' || (session?.status === 'scored' && phase?.kind === 'block')) {
       inputRef.current?.focus();
     }
-  }, [localProblem?.a, localProblem?.b, phonePad, session?.status]);
+  }, [localProblem?.a, localProblem?.b, phase?.kind, phonePad, session?.status]);
 
   const submitDigit = (value: string) => {
     if (!session) return;
+    if (session.status === 'scored' && (breakLockRef.current || pointerFromBreakRef.current)) return;
     const trimmed = value.trim();
     if (!trimmed) return;
     const last = trimmed.slice(-1);
@@ -342,11 +375,12 @@ export function MathEnduranceStage({
     if (session.status !== 'scored' || !startedAtMs || !endsAtMs) return;
     const enteredMs = serverNow();
     if (enteredMs >= endsAtMs) return;
+    const livePhase = scoredPhaseAt(startedAtMs, enteredMs, endsAtMs);
+    if (livePhase.kind !== 'block') return;
     const problem = localProblem;
     if (!problem) return;
     const seq = nextSeqRef.current;
-    const elapsed = Math.max(0, enteredMs - startedAtMs);
-    const block = Math.min(10, Math.floor(elapsed / 30_000) + 1);
+    const block = livePhase.block;
     const pending: PendingAnswer = {
       seq,
       a: problem.a,
@@ -416,7 +450,7 @@ export function MathEnduranceStage({
             </p>
             <p>
               Setelah instruksi, Anda mengerjakan {MATH_ENDURANCE_PRACTICE_COUNT} soal latihan yang tidak dinilai.
-              Tes sesungguhnya terdiri dari {MATH_ENDURANCE_BLOCK_COUNT} blok, masing-masing 30 detik, dan berjalan terus-menerus.
+              Tes sesungguhnya terdiri dari {MATH_ENDURANCE_BLOCK_COUNT} blok, masing-masing 30 detik. Setiap blok berjalan terus-menerus. Setelah blok 1 sampai 9 ada jeda 5 detik. Sesi dinilai berlangsung 5 menit 45 detik.
             </p>
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs space-y-2.5">
               <div className="font-extrabold text-amber-900 flex items-center gap-2 text-xs">
@@ -465,7 +499,7 @@ export function MathEnduranceStage({
           <h2 className="text-xl font-bold text-slate-900">Latihan selesai</h2>
           {feedback ? <p className="text-sm font-semibold text-slate-700">{feedback}</p> : null}
           <p className="text-sm text-slate-600 leading-relaxed">
-            Tes sesungguhnya terdiri dari {MATH_ENDURANCE_BLOCK_COUNT} blok × 30 detik dan berjalan terus-menerus.
+            Tes sesungguhnya terdiri dari {MATH_ENDURANCE_BLOCK_COUNT} blok × 30 detik. Setiap blok berjalan terus-menerus. Setelah blok 1 sampai 9 ada jeda 5 detik. Sesi dinilai berlangsung 5 menit 45 detik.
             Tidak ada umpan balik benar atau salah selama tes dinilai.
           </p>
           <button
@@ -500,17 +534,31 @@ export function MathEnduranceStage({
           )}
           {session.status === 'scored' ? (
             <span className="font-mono text-red-600">
-              {formatClock(blockRemainingMs)} · sisa {formatClock(remainingMs)}
+              {onBreak ? `jeda ${formatClock(breakRemainingMs)}` : formatClock(blockRemainingMs)} · sisa {formatClock(remainingMs)}
             </span>
           ) : (
             <span>Tidak dinilai</span>
           )}
         </div>
         <div className="p-6 text-center space-y-4">
+          {onBreak && phase?.kind === 'break' ? (
+            <div className="space-y-3 py-8">
+              <p className="text-lg font-bold text-slate-900">
+                Blok {phase.afterBlock} selesai. Bersiap untuk Blok {phase.nextBlock}
+              </p>
+              <p className="text-sm text-slate-600">
+                Siapkan jari Anda. Blok berikutnya dimulai dalam {Math.max(1, Math.ceil(breakRemainingMs / 1000))} detik.
+              </p>
+              <p className="font-mono text-5xl font-black text-slate-900">{Math.max(1, Math.ceil(breakRemainingMs / 1000))}</p>
+            </div>
+          ) : (
+            <>
           <p className="text-xs text-slate-500">{MATH_ENDURANCE_RULE_TEXT}</p>
           <div className="text-6xl sm:text-7xl font-black tracking-widest text-slate-900 py-6">
             {shown ? `${shown.a} + ${shown.b}` : '—'}
           </div>
+            </>
+          )}
           {session.status === 'practice' && feedback ? (
             <p className={`text-sm font-bold ${feedback.startsWith('Benar') ? 'text-emerald-600' : 'text-red-600'}`}>
               {feedback}
@@ -531,12 +579,12 @@ export function MathEnduranceStage({
               autoComplete="off"
               aria-label="Jawaban angka belakang"
               onChange={(event) => {
-                if (phonePad) return;
+                if (phonePad || breakLockRef.current) return;
                 const next = event.target.value.replace(/\D/g, '').slice(-1);
                 setDigit(next);
               }}
               onKeyDown={(event) => {
-                if (phonePad) {
+                if (phonePad || breakLockRef.current || heldFromBreakRef.current.has(event.key)) {
                   event.preventDefault();
                   return;
                 }
@@ -555,7 +603,17 @@ export function MathEnduranceStage({
               <button
                 key={key}
                 type="button"
-                onClick={() => submitDigit(key)}
+                onPointerDown={() => {
+                  if (breakLockRef.current) pointerFromBreakRef.current = true;
+                }}
+                onClick={() => {
+                  if (pointerFromBreakRef.current) {
+                    pointerFromBreakRef.current = false;
+                    return;
+                  }
+                  if (breakLockRef.current) return;
+                  submitDigit(key);
+                }}
                 className="py-4 rounded-xl bg-slate-100 text-2xl font-bold text-slate-800 active:scale-95"
               >
                 {key}
