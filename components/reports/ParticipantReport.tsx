@@ -8,8 +8,10 @@ import type { DiscReportDictionary } from '@/lib/scoring/discReportDictionary';
 import { isV3TestCode, orderDetailResults, showsClosingSection } from '@/lib/reportTemplateV3';
 import { isScreeningTestCode } from '@/lib/scoring/screening';
 import { isSswTestCode } from '@/lib/scoring/ssw';
+import { isMathEnduranceTestCode } from '@/lib/scoring/mathEndurance';
 import { ScreeningSection } from '@/components/reports/v3/ScreeningSection';
 import { SswSection } from '@/components/reports/v3/SswSection';
+import { MathEnduranceSection } from '@/components/reports/v3/MathEnduranceSection';
 import { ScreeningRecommendation } from '@/components/reports/v3/ScreeningRecommendation';
 import { ClosingBlock, CoverBlock } from '@/components/reports/v3/CoverAndClosing';
 import { FlowPage } from '@/components/reports/v3/ReportShell';
@@ -493,6 +495,9 @@ export function UniversalPdfDocument({
           }
           if (isSswTestCode(code)) {
             return <SswSection key={pageKey} result={r} sectionNumber={idx + 1} />;
+          }
+          if (isMathEnduranceTestCode(code)) {
+            return <MathEnduranceSection key={pageKey} result={r} sectionNumber={idx + 1} />;
           }
           return <View key={pageKey}>{renderSpecificTestReport(r, idx, participant)}</View>;
         })}

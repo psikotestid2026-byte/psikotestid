@@ -1,5 +1,6 @@
 import { screeningSummaryText } from '@/lib/scoring/screening';
 import { sswSummaryText } from '@/lib/scoring/ssw';
+import { mathEnduranceSummaryText } from '@/lib/scoring/mathEndurance';
 import { WPT_CATEGORIES } from '@/lib/scoring/wpt';
 
 /**
@@ -93,6 +94,8 @@ export function getResultSummary(
   if (screening) return screening;
   const ssw = sswSummaryText(c, sc);
   if (ssw) return ssw;
+  const mathEndurance = mathEnduranceSummaryText(c, sc);
+  if (mathEndurance) return mathEndurance;
 
   if (c === 'bigfive' && sc.dimensions) {
     const parts = ['E', 'A', 'C', 'N', 'O']

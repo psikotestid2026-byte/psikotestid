@@ -62,6 +62,8 @@ async function calculateScoring(code: string, testId: number, answers: any): Pro
       return (await import('@/lib/scoring/screening')).calculateSrq20Score(input);
     case 'ssw':
       return (await import('@/lib/scoring/ssw')).calculateSswScore(input);
+    case 'math_endurance':
+      return (await import('@/lib/scoring/mathEndurance')).calculateMathEnduranceScore(input);
     default:
       return null;
   }
@@ -240,7 +242,20 @@ export async function POST(req: Request) {
       );
     }
 
-    const scoringData = testCode ? await calculateScoring(testCode, testId, answers) : null;
+    let scoringInput = answers;
+    if (testCode === 'math_endurance') {
+      const { loadCompletedMathEnduranceAnswers } = await import('@/lib/mathEnduranceStore');
+      const recorded = await loadCompletedMathEnduranceAnswers(participantId, testId);
+      if (!recorded) {
+        return NextResponse.json(
+          { error: 'Tes Math Endurance belum selesai. Waktu pengerjaan masih berjalan.' },
+          { status: 409 }
+        );
+      }
+      scoringInput = { answers: recorded };
+    }
+
+    const scoringData = testCode ? await calculateScoring(testCode, testId, scoringInput) : null;
     if (isIncompleteScore(scoringData)) {
       return NextResponse.json({ error: scoringData.error, missing: scoringData.missing }, { status: 400 });
     }
@@ -252,9 +267,9 @@ export async function POST(req: Request) {
 
     await sql`
       INSERT INTO test_results (participant_id, test_id, raw_answers, scoring_data)
-      VALUES (${participantId}, ${testId}, ${answers || {}}, ${JSON.stringify(finalScoringData)}::jsonb)
+      VALUES (${participantId}, ${testId}, ${scoringInput || {}}, ${JSON.stringify(finalScoringData)}::jsonb)
       ON CONFLICT (participant_id, test_id)
-      DO UPDATE SET raw_answers = ${answers || {}}, scoring_data = ${JSON.stringify(finalScoringData)}::jsonb
+      DO UPDATE SET raw_answers = ${scoringInput || {}}, scoring_data = ${JSON.stringify(finalScoringData)}::jsonb
     `;
 
     if (testCode === 'srq20' && (finalScoringData as { critical_self_harm?: boolean }).critical_self_harm) {
