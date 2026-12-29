@@ -76,6 +76,10 @@ export async function POST(
         WHERE participant_id IN (SELECT id FROM participants WHERE campaign_id = ${campaignId} AND id = ANY(${ids}::bigint[]))
       `,
       sql`
+        DELETE FROM math_endurance_sessions
+        WHERE participant_id IN (SELECT id FROM participants WHERE campaign_id = ${campaignId} AND id = ANY(${ids}::bigint[]))
+      `,
+      sql`
         UPDATE participants SET
           status = 'RUNNING', completed_at = NULL,
           scoring_status = 'PENDING', scoring_error = NULL, scored_at = NULL,
@@ -88,7 +92,7 @@ export async function POST(
       `,
     ]);
 
-    const updated = results[2] as unknown[];
+    const updated = results[3] as unknown[];
     return NextResponse.json({ success: true, reset: updated.length });
   } catch (err) {
     console.error('POST participants/reset error:', err);
