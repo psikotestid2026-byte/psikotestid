@@ -18,7 +18,7 @@ import {
   Wallet,
   BarChart3,
 } from 'lucide-react';
-import { testDisplayName } from '@/lib/testDisplayNames';
+import { testDisplayName, testShortLabel } from '@/lib/testDisplayNames';
 import { createCampaign, closeCampaign } from '@/app/(client)/clients/actions';
 
 interface CampaignsTabProps {
@@ -253,7 +253,7 @@ export function CampaignsTab({ data }: CampaignsTabProps) {
                           key={st.id || st.code}
                           className="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px] rounded border border-indigo-200"
                         >
-                          {testDisplayName(st.code, st.name)}
+                          {testShortLabel(st.code, st.name)}
                         </span>
                       ))
                     )}

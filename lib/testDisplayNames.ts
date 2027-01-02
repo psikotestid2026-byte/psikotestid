@@ -12,6 +12,22 @@ export const TEST_DISPLAY_NAMES: Record<string, string> = {
   msdt: 'Management Style Diagnostic Test',
 };
 
+/**
+ * Compact labels for chips and ledger lines that showed the uppercase code
+ * before the display-name change. MSDT stays the short code; other renamed
+ * tests use the new display name.
+ */
+export function testShortLabel(
+  code: string | null | undefined,
+  fallbackName?: string | null
+): string {
+  const key = String(code || '')
+    .trim()
+    .toLowerCase();
+  if (key === 'msdt') return 'MSDT';
+  return testDisplayName(code, fallbackName);
+}
+
 export function testDisplayName(
   code: string | null | undefined,
   fallbackName?: string | null
