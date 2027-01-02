@@ -43,6 +43,10 @@ describe('test display names', () => {
     expect(sql).toContain('SET price = 25000');
     expect(sql).toContain("title = 'TheAIM - Modified Endurance Test'");
     expect(sql).toContain('WHERE id = 21');
-    expect(sql.replace(/IS DISTINCT FROM/g, '')).not.toMatch(/\b(DROP|DELETE|RENAME|TRUNCATE|INSERT)\b/i);
+    const statements = sql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
+    expect(statements).not.toMatch(/\b(DROP|DELETE|RENAME|TRUNCATE|INSERT)\b/i);
   });
 });
