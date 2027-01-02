@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TEST_DISPLAY_NAMES, testDisplayInitial, testDisplayName } from '@/lib/testDisplayNames';
+import { TEST_DISPLAY_NAMES, testDisplayInitial, testDisplayName, testShortLabel } from '@/lib/testDisplayNames';
 import { summaryTitle } from '@/lib/reportTemplateV3';
 import { MATH_ENDURANCE_TEST_NAME } from '@/lib/scoring/mathEndurance';
 
@@ -14,6 +14,8 @@ describe('test display names', () => {
     expect(testDisplayName('msdt', 'Management Style Diagnostic Test')).toBe(
       'Management Style Diagnostic Test'
     );
+    expect(testShortLabel('msdt', 'Management Style Diagnostic Test')).toBe('MSDT');
+    expect(testShortLabel('wpt')).toBe('Tes Kognitif');
     expect(testDisplayName('mbti', 'Myers-Briggs Type Indicator (MBTI)')).toBe(
       'Myers-Briggs Type Indicator (MBTI)'
     );
@@ -27,6 +29,7 @@ describe('test display names', () => {
     expect(summaryTitle('papi')).toBe('Sikap dan Kebutuhan Kerja');
     expect(summaryTitle('bigfive')).toBe('Kepribadian Dasar');
     expect(summaryTitle('math_endurance', 'Math Endurance')).toBe('Modified Endurance Test');
+    expect(summaryTitle('msdt')).toBe('Management Style Diagnostic Test');
     expect(MATH_ENDURANCE_TEST_NAME).toBe('Modified Endurance Test');
     expect(TEST_DISPLAY_NAMES.wpt).toBe('Tes Kognitif');
   });
@@ -43,6 +46,22 @@ describe('test display names', () => {
     expect(sql).toContain('SET price = 25000');
     expect(sql).toContain("title = 'TheAIM - Modified Endurance Test'");
     expect(sql).toContain('WHERE id = 21');
+    const statements = sql
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n');
+    expect(statements).not.toMatch(/\b(DROP|DELETE|RENAME|TRUNCATE|INSERT)\b/i);
+  });
+
+  it('records the approved description updates without changing MSDT catalog name', () => {
+    const sql = readFileSync('db/migrations/0029_description_display_names.sql', 'utf8');
+    expect(sql).toContain("WHERE code = 'bundle_staff'");
+    expect(sql).toContain("WHERE code = 'bundle_manager'");
+    expect(sql).toContain("SET description = 'Asesmen 5 faktor kepribadian utama'");
+    expect(sql).toContain('WHERE id = 15');
+    expect(sql).toContain('WHERE id = 18');
+    expect(sql).toContain('MSDT Kepemimpinan');
+    expect(sql).not.toMatch(/UPDATE master_tests SET name/);
     const statements = sql
       .split('\n')
       .filter((line) => !line.trim().startsWith('--'))

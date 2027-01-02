@@ -17,7 +17,7 @@ import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import { Client } from 'pg';
 import { resolveJobLevel, type JabatanMapping } from '../lib/jobFit';
-import { testDisplayName } from '../lib/testDisplayNames';
+import { testShortLabel } from '../lib/testDisplayNames';
 
 dotenv.config({ path: resolve(process.cwd(), '.env.local') });
 
@@ -209,7 +209,7 @@ async function main() {
             testId,
             grantRef,
             grantPerTest,
-            `Kuota awal ${testDisplayName(code)} DT Peduli (${employees.length} karyawan + ${SPARE_SLOTS} cadangan) - Admin Override`,
+            `Kuota awal ${testShortLabel(code)} DT Peduli (${employees.length} karyawan + ${SPARE_SLOTS} cadangan) - Admin Override`,
           ]
         );
         walletCredit += Number(test.price) * grantPerTest;
@@ -233,7 +233,7 @@ async function main() {
             testId,
             `${SEED_MARKER}:USAGE:${code}:${Date.now()}`,
             -inserted,
-            `Penggunaan kuota ${testDisplayName(code)} untuk ${inserted} karyawan DT Peduli (Import Admin)`,
+            `Penggunaan kuota ${testShortLabel(code)} untuk ${inserted} karyawan DT Peduli (Import Admin)`,
           ]
         );
       }

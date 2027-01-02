@@ -231,7 +231,7 @@ const SUMMARY_TITLES: Record<string, string> = {
   bigfive: TEST_DISPLAY_NAMES.bigfive,
   papi: TEST_DISPLAY_NAMES.papi,
   wpt: TEST_DISPLAY_NAMES.wpt,
-  msdt: TEST_DISPLAY_NAMES.msdt,
+  msdt: 'Management Style Diagnostic Test',
   math_endurance: TEST_DISPLAY_NAMES.math_endurance,
   bat23: 'Burnout Assessment Tool (BAT-23)',
   dass42: 'Depression Anxiety Stress Scales (DASS-42)',

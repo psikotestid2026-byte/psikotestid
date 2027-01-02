@@ -408,7 +408,7 @@ INSERT INTO master_tests (code, name, category, description, duration_sec, price
 ('ist', 'Intelligenz Struktur Test (IST)', 'COGNITIVE', 'Tes komprehensif struktur inteligensi verbal, numerik, dan spasial.', 5400, 35000.00, 'Selesaikan sembilan subtes kemampuan berpikir logis dan analitis.', TRUE),
 ('tech_js', 'Javascript & Node.js Developer Test', 'TECHNICAL', 'Asesmen kemampuan teknikal pemrograman Javascript menengah-lanjut.', 1800, 30000.00, 'Jawablah pertanyaan teoritis dan koding konseptual.', TRUE),
 ('msdt', 'Management Style Diagnostic Test', 'LEADERSHIP', 'Evaluasi gaya kepemimpinan dan manajemen efektivitas organisasi.', 1200, 25000.00, 'Pilih salah satu pernyataan (A atau B) yang paling sesuai kecenderungan kepemimpinan Anda.', TRUE),
-('bigfive', 'Kepribadian Dasar', 'PERSONALITY', 'Asesmen 5 faktor kepribadian utama (Openness, Conscientiousness, Extraversion, Agreeableness, Neuroticism).', 900, 20000.00, 'Pilih tingkat persetujuan Anda terhadap pernyataan berikut (skala 1-5).', TRUE),
+('bigfive', 'Kepribadian Dasar', 'PERSONALITY', 'Asesmen 5 faktor kepribadian utama', 900, 20000.00, 'Pilih tingkat persetujuan Anda terhadap pernyataan berikut (skala 1-5).', TRUE),
 ('enneagram', 'Enneagram Assessment', 'PERSONALITY', 'Asesmen 9 tipe kepribadian motivasi dasar manusia.', 1200, 20000.00, 'Pilih tingkat kecocokan setiap pernyataan dengan diri Anda.', TRUE)
 ON CONFLICT (code) DO UPDATE SET 
     name = EXCLUDED.name,

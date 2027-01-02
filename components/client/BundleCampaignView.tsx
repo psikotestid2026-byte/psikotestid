@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { testDisplayName } from '@/lib/testDisplayNames';
+import { testShortLabel } from '@/lib/testDisplayNames';
 import useSWR from 'swr';
 import {
   ArrowLeft,
@@ -174,7 +174,7 @@ export function BundleCampaignView({
                 key={t.id}
                 className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 font-mono font-bold text-xs rounded-lg border border-indigo-400/30"
               >
-                {testDisplayName(t.code, t.name)}
+                {testShortLabel(t.code, t.name)}
               </span>
             ))}
           </div>

@@ -42,7 +42,7 @@ describe('buildJobMatchNarrative', () => {
   it('lists strengths from the top scores and development from below-min tests', () => {
     const n = buildJobMatchNarrative({ ...base, breakdown: breakdown() })!;
     expect(n.rows).toHaveLength(5);
-    expect(n.strengths[0]).toContain('Management Style Diagnostic Test');
+    expect(n.strengths[0]).toContain('MSDT');
     expect(n.development[0]).toContain('Sikap dan Kebutuhan Kerja');
     expect(n.development[0]).toContain('batas minimum');
     expect(n.conclusion).toContain('kecocokan sebagian');
