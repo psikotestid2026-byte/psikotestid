@@ -12,7 +12,7 @@ export const TEST_LABELS: Record<BundleTestCode, string> = {
   disc: TEST_DISPLAY_NAMES.disc,
   bigfive: TEST_DISPLAY_NAMES.bigfive,
   papi: TEST_DISPLAY_NAMES.papi,
-  msdt: 'MSDT (gaya kepemimpinan)',
+  msdt: TEST_DISPLAY_NAMES.msdt,
 };
 
 const STRENGTH_PHRASE: Record<BundleTestCode, string> = {

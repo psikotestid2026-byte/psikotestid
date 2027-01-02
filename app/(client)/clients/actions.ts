@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { assertCustomer } from '@/lib/authGuards';
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { msdtTestIdToSkip } from '@/lib/requiredTests';
-import { testDisplayName, testShortLabel } from '@/lib/testDisplayNames';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 export async function getClientData(customerId: number) {
   const auth = await assertCustomer();
@@ -350,7 +350,7 @@ export async function addCandidateToCampaign(campaignId: number, data: { full_na
         ${testItem.test_id},
         -1,
         'USAGE',
-        ${`Penggunaan kuota ${testShortLabel(testItem.test_code, testItem.test_name)} untuk kandidat ${data.full_name} (Undangan HR)`}
+        ${`Penggunaan kuota ${testDisplayName(testItem.test_code, testItem.test_name)} untuk kandidat ${data.full_name} (Undangan HR)`}
       )
     `;
   }
@@ -458,7 +458,7 @@ export async function bulkImportCandidates(
             ${testItem.test_id},
             -1,
             'DEBIT',
-            ${`Import massal kuota ${testShortLabel(testItem.test_code, testItem.test_name)} untuk kandidat ${c.full_name}`}
+            ${`Import massal kuota ${testDisplayName(testItem.test_code, testItem.test_name)} untuk kandidat ${c.full_name}`}
           )
         `;
       }

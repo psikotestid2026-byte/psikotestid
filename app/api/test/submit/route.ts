@@ -7,7 +7,7 @@ import { runScoringWithFallback } from '@/lib/participantScoring';
 import { getBundleCompletion, loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { getRequiredTestsForParticipant } from '@/lib/requiredTests';
 import { isIncompleteScore } from '@/lib/scoring/screening';
-import { testShortLabel } from '@/lib/testDisplayNames';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -165,7 +165,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error: `Selesaikan semua tes terlebih dahulu. Belum selesai: ${missingRows
-                .map((row: any) => testShortLabel(row.code, row.name))
+                .map((row: any) => testDisplayName(row.code, row.name))
                 .join(', ')}.`,
               missing_tests: missingCodes,
             },

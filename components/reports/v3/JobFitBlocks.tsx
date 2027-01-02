@@ -1,17 +1,8 @@
 import React from 'react';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import { BUNDLE_TEST_CODES, RECOMMENDATION_LABELS, isRecommendationStatus, type RecommendationStatus } from '@/lib/jobFit';
-import { buildJobMatchNarrative } from '@/lib/jobMatchNarrative';
-import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
+import { buildJobMatchNarrative, TEST_LABELS } from '@/lib/jobMatchNarrative';
 import { IconHeading, SectionBlock, cardStyles, theme } from '@/components/reports/v3/ReportShell';
-
-const TEST_LABELS: Record<string, string> = {
-  wpt: TEST_DISPLAY_NAMES.wpt,
-  disc: TEST_DISPLAY_NAMES.disc,
-  bigfive: TEST_DISPLAY_NAMES.bigfive,
-  papi: TEST_DISPLAY_NAMES.papi,
-  msdt: 'MSDT (Gaya Kepemimpinan)',
-};
 
 const STATUS_COLORS: Record<RecommendationStatus, { fg: string; bg: string }> = {
   DIREKOMENDASIKAN: { fg: '#047857', bg: '#d1fae5' },
