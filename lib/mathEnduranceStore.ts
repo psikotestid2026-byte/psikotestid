@@ -264,7 +264,7 @@ export async function loadOrCreateMathEnduranceSession(
     `;
     row = inserted[0] ? normalizeRow(inserted[0]) : await loadSession(participantId, testId);
   }
-  if (!row) throw new Error('Sesi Math Endurance tidak dapat dibuat.');
+  if (!row) throw new Error('Sesi Modified Endurance Test tidak dapat dibuat.');
   const now = Date.now();
   row = await finalizeIfNeeded(row, now);
   if (row.status === 'scored' && row.issued_problems.length === 0) {
@@ -286,7 +286,7 @@ export async function answerMathEndurancePractice(
 ): Promise<MathEnduranceSessionView> {
   const digit = parseAnswerDigit(rawAnswer);
   let row = await loadSession(participantId, testId);
-  if (!row) throw new Error('Sesi Math Endurance tidak ditemukan.');
+  if (!row) throw new Error('Sesi Modified Endurance Test tidak ditemukan.');
   if (row.status !== 'practice') return viewFromRow(row);
   if (digit == null) return viewFromRow(row);
   if (!row.current_problem) row = await ensureCurrentProblem(row);
@@ -321,7 +321,7 @@ export async function startMathEnduranceScored(
   testId: number
 ): Promise<MathEnduranceSessionView> {
   let row = await loadSession(participantId, testId);
-  if (!row) throw new Error('Sesi Math Endurance tidak ditemukan.');
+  if (!row) throw new Error('Sesi Modified Endurance Test tidak ditemukan.');
   const now = Date.now();
   row = await finalizeIfNeeded(row, now);
   if (row.status === 'completed' || row.status === 'scored') {
@@ -352,7 +352,7 @@ export async function answerMathEnduranceScored(
   rawAnswer: unknown
 ): Promise<MathEnduranceSessionView> {
   let row = await loadSession(participantId, testId);
-  if (!row) throw new Error('Sesi Math Endurance tidak ditemukan.');
+  if (!row) throw new Error('Sesi Modified Endurance Test tidak ditemukan.');
   const now = Date.now();
   row = await finalizeIfNeeded(row, now);
   const startedAt = row.scored_started_at;
@@ -391,7 +391,7 @@ export async function finalizeMathEnduranceSession(
   lastSeq = 0
 ): Promise<{ view: MathEnduranceSessionView; scoring: MathEnduranceScore | null; missing: number[] }> {
   let row = await loadSession(participantId, testId);
-  if (!row) throw new Error('Sesi Math Endurance tidak ditemukan.');
+  if (!row) throw new Error('Sesi Modified Endurance Test tidak ditemukan.');
   const now = Date.now();
   if (row.status === 'scored' && row.scored_ends_at && scoredWindowEnded(row.scored_ends_at, now)) {
     const missing = missingSeqs(row.answers, lastSeq);

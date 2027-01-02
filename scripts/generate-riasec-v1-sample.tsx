@@ -29,7 +29,7 @@ const riasec = {
 const disc = {
   id: 1,
   test_code: 'disc',
-  test_name: 'DISC',
+  test_name: 'DISC Test',
   scoring_data: {
     g1: { D: 1, I: 5, S: -1, C: -6 },
     g2: { D: 1, I: 7, S: -2, C: 2 },
@@ -41,7 +41,7 @@ const disc = {
 const papi = {
   id: 2,
   test_code: 'papi',
-  test_name: 'PAPI Kostick',
+  test_name: 'Sikap dan Kebutuhan Kerja',
   scoring_data: {
     scores: {
       N: 9, G: 8, A: 7, L: 7, P: 6, I: 6, T: 6,

@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { assertCustomer } from '@/lib/authGuards';
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { msdtTestIdToSkip } from '@/lib/requiredTests';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 export async function getClientData(customerId: number) {
   const auth = await assertCustomer();
@@ -324,7 +325,7 @@ export async function addCandidateToCampaign(campaignId: number, data: { full_na
 
     if (currentQuota <= 0) {
       throw new Error(
-        `Kuota tes ${testItem.test_name} (${testItem.test_code.toUpperCase()}) Anda telah habis (Sisa 0). Silakan beli kuota tambahan di menu Beli Kuota.`
+        `Kuota tes ${testDisplayName(testItem.test_code, testItem.test_name)} Anda telah habis (Sisa 0). Silakan beli kuota tambahan di menu Beli Kuota.`
       );
     }
   }
@@ -349,7 +350,7 @@ export async function addCandidateToCampaign(campaignId: number, data: { full_na
         ${testItem.test_id},
         -1,
         'USAGE',
-        ${`Penggunaan kuota ${testItem.test_code.toUpperCase()} untuk kandidat ${data.full_name} (Undangan HR)`}
+        ${`Penggunaan kuota ${testDisplayName(testItem.test_code, testItem.test_name)} untuk kandidat ${data.full_name} (Undangan HR)`}
       )
     `;
   }
@@ -429,7 +430,7 @@ export async function bulkImportCandidates(
 
     if (currentQuota < totalRequiredCount) {
       throw new Error(
-        `Kuota tes ${testItem.test_name} (${testItem.test_code.toUpperCase()}) tidak mencukupi untuk mengimpor ${totalRequiredCount} kandidat (Sisa kuota: ${currentQuota}). Silakan beli kuota tambahan.`
+        `Kuota tes ${testDisplayName(testItem.test_code, testItem.test_name)} tidak mencukupi untuk mengimpor ${totalRequiredCount} kandidat (Sisa kuota: ${currentQuota}). Silakan beli kuota tambahan.`
       );
     }
   }
@@ -457,7 +458,7 @@ export async function bulkImportCandidates(
             ${testItem.test_id},
             -1,
             'DEBIT',
-            ${`Import massal kuota ${testItem.test_code.toUpperCase()} untuk kandidat ${c.full_name}`}
+            ${`Import massal kuota ${testDisplayName(testItem.test_code, testItem.test_name)} untuk kandidat ${c.full_name}`}
           )
         `;
       }

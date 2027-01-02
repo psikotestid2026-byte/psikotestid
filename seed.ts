@@ -9,10 +9,10 @@ async function main() {
   await sql`
     INSERT INTO master_tests (code, name, price, duration_sec, is_active, instructions)
     VALUES 
-      ('DISC', 'DISC Personality Test', 20000, 600, true, 'Pilih satu pernyataan yang paling menggambarkan diri Anda (Paling) dan satu yang paling tidak menggambarkan diri Anda (Kurang).'),
-      ('WPT', 'Wonderlic Personnel Test', 30000, 720, true, 'Jawablah pertanyaan berikut dengan cepat dan tepat.'),
-      ('PAPI', 'PAPI Kostick', 40000, 900, true, 'Pilih satu dari dua pernyataan yang paling sesuai dengan diri Anda.')
-    ON CONFLICT (code) DO UPDATE SET price = EXCLUDED.price;
+      ('DISC', 'DISC Test', 25000, 600, true, 'Pilih satu pernyataan yang paling menggambarkan diri Anda (Paling) dan satu yang paling tidak menggambarkan diri Anda (Kurang).'),
+      ('WPT', 'Tes Kognitif', 20000, 720, true, 'Jawablah pertanyaan berikut dengan cepat dan tepat.'),
+      ('PAPI', 'Sikap dan Kebutuhan Kerja', 40000, 900, true, 'Pilih satu dari dua pernyataan yang paling sesuai dengan diri Anda.')
+    ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price;
   `;
 
   console.log('Seeding Question Banks (DISC & WPT)...');

@@ -5,6 +5,7 @@ import { Circle, Font, G, Line, Polyline, Svg, Text, View, StyleSheet } from '@r
 import { DISC_AXIS_MAX, DISC_AXIS_MIN, DISC_COLORS, DISC_ORDER, discSectionModel, formatDecimal } from '@/lib/reportTemplateV3';
 import type { DiscReportDictionary } from '@/lib/scoring/discReportDictionary';
 import { SectionBlock } from '@/components/reports/v3/ReportShell';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 
 const RED = '#B61213';
 const GOLD = '#FDB223';
@@ -226,7 +227,7 @@ export function DiscSection({
     <SectionBlock
       accent={RED}
       kicker={kicker}
-      title="Analisis Perilaku dan Gaya Komunikasi Kerja (DISC)"
+      title={TEST_DISPLAY_NAMES.disc}
       lead={
         <View style={chart.row}>
           {model.graphs.map((graph) => (

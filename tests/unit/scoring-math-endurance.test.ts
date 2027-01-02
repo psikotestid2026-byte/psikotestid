@@ -161,6 +161,7 @@ describe('Math Endurance scoring', () => {
   it('builds a report model without job-placement advice', () => {
     const scoring = scoreFromBlockTallies(MATH_ENDURANCE_GUIDE_EXAMPLE_BLOCKS);
     const model = mathEnduranceReportModel('math_endurance', scoring);
+    expect(model?.title).toBe('Modified Endurance Test');
     expect(model?.indicators).toHaveLength(4);
     expect(model?.blocks).toHaveLength(10);
     const text = JSON.stringify(model);

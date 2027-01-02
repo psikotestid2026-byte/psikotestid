@@ -18,7 +18,7 @@ async function main() {
         {
           id: 1,
           test_code: 'papi',
-          test_name: 'PAPI Kostick',
+          test_name: 'Sikap dan Kebutuhan Kerja',
           scoring_data: { scores, totalScore: 90, completed: true, total_answers: 90 },
           created_at: '2026-10-27T03:00:00.000Z',
         },

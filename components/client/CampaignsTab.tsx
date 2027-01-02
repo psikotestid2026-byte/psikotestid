@@ -18,6 +18,7 @@ import {
   Wallet,
   BarChart3,
 } from 'lucide-react';
+import { testDisplayName } from '@/lib/testDisplayNames';
 import { createCampaign, closeCampaign } from '@/app/(client)/clients/actions';
 
 interface CampaignsTabProps {
@@ -252,7 +253,7 @@ export function CampaignsTab({ data }: CampaignsTabProps) {
                           key={st.id || st.code}
                           className="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px] rounded border border-indigo-200"
                         >
-                          {st.code?.toUpperCase()}
+                          {testDisplayName(st.code, st.name)}
                         </span>
                       ))
                     )}
@@ -426,9 +427,9 @@ export function CampaignsTab({ data }: CampaignsTabProps) {
                         className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
                       />
                       <div>
-                        <span className="text-xs font-bold text-slate-900 block">{t.name}</span>
+                        <span className="text-xs font-bold text-slate-900 block">{testDisplayName(t.code, t.name)}</span>
                         <span className="text-[11px] text-slate-500 block font-mono">
-                          {t.code?.toUpperCase()} — Rp {testPrice.toLocaleString('id-ID')} / kuota
+                          Rp {testPrice.toLocaleString('id-ID')} / kuota
                         </span>
                       </div>
                     </div>

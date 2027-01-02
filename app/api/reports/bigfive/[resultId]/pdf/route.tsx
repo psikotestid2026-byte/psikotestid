@@ -58,7 +58,7 @@ export async function GET(
     return new Response(pdfStream as any, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="BFI-Report-${row.full_name.replace(/\s+/g, '_')}.pdf"`,
+        'Content-Disposition': `inline; filename="Kepribadian-Dasar-${row.full_name.replace(/\s+/g, '_')}.pdf"`,
       },
     });
   } catch (error: any) {

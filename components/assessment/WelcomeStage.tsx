@@ -2,6 +2,7 @@ import { signIn } from 'next-auth/react';
 import { UserCheck, ClipboardList, ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { CLINICIAN_PENDING_STATUS, isClinicianAdministered } from '@/lib/scoring/screening';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 interface WelcomeStageProps {
   customer: any;
@@ -45,7 +46,7 @@ export function WelcomeStage({ customer, tests, clinicianTests = [], onNext, bra
             <div key={t.id} className="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-7 h-7 rounded-lg text-white flex items-center justify-center font-bold text-xs shrink-0" style={{ backgroundColor: brandColor }}>{i + 1}</div>
-                <div className="text-sm font-bold text-slate-800">{t.name}</div>
+                <div className="text-sm font-bold text-slate-800">{testDisplayName(t.code, t.name)}</div>
               </div>
               <div className={`text-[10px] font-bold text-right ${isClinicianAdministered(t) ? 'text-amber-700' : 'text-slate-400'}`}>
                 {durationLabel(t)}

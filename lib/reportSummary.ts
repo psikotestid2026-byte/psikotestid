@@ -28,9 +28,9 @@ export interface SummaryScoring {
 
 const MSAI_QUADRANTS = ['Adhocracy', 'Market', 'Hierarchy', 'Clan'] as const;
 
-export const BIG_FIVE_SECTION_TITLE = 'LAPORAN BIG FIVE INVENTORY (BFI)';
+export const BIG_FIVE_SECTION_TITLE = 'LAPORAN KEPRIBADIAN DASAR';
 
-/** Prefix a detail-page heading so Big Five shares the same 1..N sequence as the other instruments. */
+/** Prefix a detail-page heading so Kepribadian Dasar shares the same 1..N sequence as the other instruments. */
 export function numberedSectionTitle(sectionNumber: number | null | undefined, title: string): string {
   if (sectionNumber == null || !Number.isFinite(sectionNumber) || sectionNumber < 1) return title;
   return `${Math.trunc(sectionNumber)}. ${title}`;

@@ -5,7 +5,7 @@
  */
 
 export const MATH_ENDURANCE_TEST_CODE = 'math_endurance';
-export const MATH_ENDURANCE_TEST_NAME = 'Math Endurance';
+export const MATH_ENDURANCE_TEST_NAME = 'Modified Endurance Test';
 export const MATH_ENDURANCE_TEST_CATEGORY = 'COGNITIVE';
 export const MATH_ENDURANCE_TEST_PRICE = 30000;
 export const MATH_ENDURANCE_FORMULA_TYPE = 'math_endurance_kraepelin';

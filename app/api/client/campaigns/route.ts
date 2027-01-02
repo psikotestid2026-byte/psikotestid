@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { sql } from '@/lib/neon';
+import { testDisplayName } from '@/lib/testDisplayNames';
 import crypto from 'crypto';
 
 export async function POST(req: Request) {
@@ -59,8 +60,8 @@ export async function POST(req: Request) {
     for (const tid of testIds) {
       const q = quotaMap.get(Number(tid)) || 0;
       if (q <= 0) {
-        const tInfo = await sql`SELECT name FROM master_tests WHERE id = ${tid} LIMIT 1`;
-        const testName = tInfo[0]?.name || 'Terpilih';
+        const tInfo = await sql`SELECT code, name FROM master_tests WHERE id = ${tid} LIMIT 1`;
+        const testName = testDisplayName(tInfo[0]?.code, tInfo[0]?.name) || 'Terpilih';
         return NextResponse.json({
           error: `Kuota tes ${testName} Anda habis (0 Kuota). Beli kuota terlebih dahulu sebelum membuat campaign.`
         }, { status: 400 });
