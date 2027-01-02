@@ -17,6 +17,7 @@ import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import { Client } from 'pg';
 import { resolveJobLevel, type JabatanMapping } from '../lib/jobFit';
+import { testDisplayName } from '../lib/testDisplayNames';
 
 dotenv.config({ path: resolve(process.cwd(), '.env.local') });
 
@@ -106,7 +107,7 @@ async function main() {
           [
             customerId,
             CAMPAIGN_TITLE,
-            'Asesmen wajib 5 tes (WPT, DISC, Big Five, PAPI, MSDT) untuk seluruh karyawan DT Peduli.',
+            'Asesmen wajib 5 tes (Tes Kognitif, DISC Test, Kepribadian Dasar, Sikap dan Kebutuhan Kerja, MSDT) untuk seluruh karyawan DT Peduli.',
             'cmp_' + crypto.randomBytes(8).toString('hex'),
           ]
         )
@@ -208,7 +209,7 @@ async function main() {
             testId,
             grantRef,
             grantPerTest,
-            `Kuota awal ${code.toUpperCase()} DT Peduli (${employees.length} karyawan + ${SPARE_SLOTS} cadangan) - Admin Override`,
+            `Kuota awal ${testDisplayName(code)} DT Peduli (${employees.length} karyawan + ${SPARE_SLOTS} cadangan) - Admin Override`,
           ]
         );
         walletCredit += Number(test.price) * grantPerTest;
@@ -232,7 +233,7 @@ async function main() {
             testId,
             `${SEED_MARKER}:USAGE:${code}:${Date.now()}`,
             -inserted,
-            `Penggunaan kuota ${code.toUpperCase()} untuk ${inserted} karyawan DT Peduli (Import Admin)`,
+            `Penggunaan kuota ${testDisplayName(code)} untuk ${inserted} karyawan DT Peduli (Import Admin)`,
           ]
         );
       }

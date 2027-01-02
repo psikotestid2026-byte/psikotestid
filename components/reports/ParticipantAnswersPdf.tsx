@@ -4,6 +4,7 @@ import { isHiddenSrqReportItem } from '@/lib/scoring/screening';
 import { formatRankedChoiceAnswer } from '@/lib/scoring/ssw';
 import { PdfCandidateInfo } from '@/components/reports/PdfCandidateInfo';
 import { participantCompanyName } from '@/lib/reportTemplateV3';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 const theme = {
   primary: '#1e293b',       // slate-800
@@ -234,7 +235,7 @@ export function ParticipantAnswersPdfDocument({
           const testId = Number(tr.test_id);
           const questions: any[] = questionsByTest[testId] || [];
           const rawAnswers = tr.raw_answers || {};
-          const testTitle = `${tr.test_name} (${tr.test_code?.toUpperCase() || 'TES'})`;
+          const testTitle = testDisplayName(tr.test_code, tr.test_name);
 
           return (
             <View key={tr.id} style={styles.testSection}>

@@ -27,6 +27,7 @@ import { ActionPillLink, Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { compressPaymentProof } from '@/lib/imageCompressor';
+import { testDisplayName } from '@/lib/testDisplayNames';
 import {
   Wallet,
   PlusCircle,
@@ -305,7 +306,7 @@ export function BillingTab({ data, openTopUpOnMount = false }: BillingTabProps) 
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px] rounded-lg border border-indigo-200">
-                      {t.code.toUpperCase()}
+                      {testDisplayName(t.code, t.name)}
                     </span>
                     <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 font-bold text-[10px] rounded-full uppercase">
                       {t.category || 'ASMEN'}
@@ -313,7 +314,7 @@ export function BillingTab({ data, openTopUpOnMount = false }: BillingTabProps) 
                   </div>
 
                   <h3 className="font-bold text-slate-900 text-base group-hover:text-indigo-600 transition-colors">
-                    {t.name}
+                    {testDisplayName(t.code, t.name)}
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                     {t.description || 'Instrumen asesmen psikotes terintegrasi standar industri HR.'}
@@ -593,13 +594,13 @@ export function BillingTab({ data, openTopUpOnMount = false }: BillingTabProps) 
         <Modal
           isOpen={!!selectedPurchaseTest}
           onClose={() => setSelectedPurchaseTest(null)}
-          title={`Beli Kuota Tes: ${selectedPurchaseTest.name}`}
+          title={`Beli Kuota Tes: ${testDisplayName(selectedPurchaseTest.code, selectedPurchaseTest.name)}`}
         >
           <form onSubmit={handlePurchaseQuotaWithWallet} className="space-y-4">
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
               <div className="flex justify-between items-center text-slate-600">
                 <span>Nama Alat Tes:</span>
-                <strong className="text-slate-900">{selectedPurchaseTest.name} ({selectedPurchaseTest.code.toUpperCase()})</strong>
+                <strong className="text-slate-900">{testDisplayName(selectedPurchaseTest.code, selectedPurchaseTest.name)}</strong>
               </div>
               <div className="flex justify-between items-center text-slate-600">
                 <span>Harga per Peserta:</span>

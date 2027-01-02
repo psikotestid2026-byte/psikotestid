@@ -21,6 +21,7 @@ import {
   buildJobFitReportData,
 } from '@/components/reports/v3/JobFitBlocks';
 import { V3TestSection } from '@/components/reports/v3/V3TestSection';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 const styles = StyleSheet.create({
   header: {
@@ -192,7 +193,7 @@ function renderSpecificTestReport(r: any, idx: number, participant: any) {
   const candidateName = participant?.full_name || 'Kandidat';
   const sc = r.scoring_data || {};
   const code = (r.test_code || '').toLowerCase();
-  const testName = r.test_name || r.test_code?.toUpperCase();
+  const testName = testDisplayName(r.test_code, r.test_name);
 
   if (code === 'mbti') {
     const type: string = sc.type || '----';
@@ -440,7 +441,7 @@ function renderSpecificTestReport(r: any, idx: number, participant: any) {
   return (
     <View key={idx} style={styles.testCard}>
       <Text style={styles.testCardTitle}>
-        {idx + 1}. {testName} ({r.test_code?.toUpperCase()})
+        {idx + 1}. {testName}
       </Text>
       <Text style={styles.testCardDesc}>
         • <Text style={{ fontWeight: 'bold' }}>Status Pengerjaan:</Text> Selesai ({r.scoring_data?.total_answers || 'Semua'} Jawaban Terrekam){"\n"}

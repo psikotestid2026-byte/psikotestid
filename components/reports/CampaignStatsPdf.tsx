@@ -1,5 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Svg, Rect, Polygon, Circle, Line, G } from '@react-pdf/renderer';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 
 const theme = {
   primary: '#4f46e5', // indigo-600
@@ -223,10 +224,10 @@ export function CampaignStatsPdfDocument({
 
   // Radar points calculation for SVG Radar Chart (Center: 120, 90, Radius: 65)
   const radarMetrics = [
-    { label: 'WPT (Logika)', score: Number(avgScores.avg_wpt || 0) },
-    { label: 'DISC (Kepribadian)', score: Number(avgScores.avg_disc || 0) },
-    { label: 'Big Five (Karakter)', score: Number(avgScores.avg_bigfive || 0) },
-    { label: 'PAPI (Gaya Kerja)', score: Number(avgScores.avg_papi || 0) },
+    { label: TEST_DISPLAY_NAMES.wpt, score: Number(avgScores.avg_wpt || 0) },
+    { label: TEST_DISPLAY_NAMES.disc, score: Number(avgScores.avg_disc || 0) },
+    { label: TEST_DISPLAY_NAMES.bigfive, score: Number(avgScores.avg_bigfive || 0) },
+    { label: TEST_DISPLAY_NAMES.papi, score: Number(avgScores.avg_papi || 0) },
     { label: 'MSDT (Manajerial)', score: Number(avgScores.avg_msdt || 0) },
   ];
 

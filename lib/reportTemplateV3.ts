@@ -19,6 +19,7 @@ import { getResultSummary, readWptReportFigures } from '@/lib/reportSummary';
 import { ageInYears, parseCalendarDate } from '@/lib/calendarDate';
 import { isSkippedDetailTest, normalizeTestCode, partitionReportResults } from '@/lib/combinedReport';
 import { isScreeningTestCode } from '@/lib/scoring/screening';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 
 export const REPORT_FOOTER = 'Laporan ini diterbitkan secara resmi & terverifikasi oleh theaim.id';
 
@@ -226,11 +227,12 @@ export function orderCoverResults<T extends { test_code?: string | null }>(resul
 }
 
 const SUMMARY_TITLES: Record<string, string> = {
-  disc: 'DISC',
-  bigfive: 'Big Five Personality Test',
-  papi: 'PAPI Kostick',
-  wpt: 'Tes Kognitif',
-  msdt: 'Management Style Diagnostic Test',
+  disc: TEST_DISPLAY_NAMES.disc,
+  bigfive: TEST_DISPLAY_NAMES.bigfive,
+  papi: TEST_DISPLAY_NAMES.papi,
+  wpt: TEST_DISPLAY_NAMES.wpt,
+  msdt: TEST_DISPLAY_NAMES.msdt,
+  math_endurance: TEST_DISPLAY_NAMES.math_endurance,
   bat23: 'Burnout Assessment Tool (BAT-23)',
   dass42: 'Depression Anxiety Stress Scales (DASS-42)',
   hama: 'Hamilton Anxiety Rating Scale (HAM-A)',
@@ -467,7 +469,7 @@ export function papiSectionModel(
   const name = typeof participantName === 'string' ? participantName : '';
   return {
     ringkasan:
-      'Asesmen PAPI Kostick mengukur 20 dimensi kebutuhan dan peran yang berkaitan dengan lingkungan profesional dan gaya kerja.',
+      'Asesmen Sikap dan Kebutuhan Kerja mengukur 20 dimensi kebutuhan dan peran yang berkaitan dengan lingkungan profesional dan gaya kerja.',
     groups,
     high,
     middle,

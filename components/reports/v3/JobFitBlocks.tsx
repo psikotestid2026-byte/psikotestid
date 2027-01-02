@@ -1,16 +1,8 @@
 import React from 'react';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import { BUNDLE_TEST_CODES, RECOMMENDATION_LABELS, isRecommendationStatus, type RecommendationStatus } from '@/lib/jobFit';
-import { buildJobMatchNarrative } from '@/lib/jobMatchNarrative';
+import { buildJobMatchNarrative, TEST_LABELS } from '@/lib/jobMatchNarrative';
 import { IconHeading, SectionBlock, cardStyles, theme } from '@/components/reports/v3/ReportShell';
-
-const TEST_LABELS: Record<string, string> = {
-  wpt: 'WPT (Kemampuan Kognitif)',
-  disc: 'DISC (Gaya Perilaku)',
-  bigfive: 'Big Five (Kepribadian)',
-  papi: 'PAPI Kostick (Preferensi Kerja)',
-  msdt: 'MSDT (Gaya Kepemimpinan)',
-};
 
 const STATUS_COLORS: Record<RecommendationStatus, { fg: string; bg: string }> = {
   DIREKOMENDASIKAN: { fg: '#047857', bg: '#d1fae5' },

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, AlertCircle, Loader2 } from 'lucide-react';
 import { RankedFieldPicker, type RankedPickerField } from '@/components/assessment/RankedFieldPicker';
 import { isRankedChoiceComplete } from '@/lib/scoring/ssw';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 function optionImageAt(questionData: { option_images?: unknown }, index: number): string | undefined {
   const images = questionData.option_images;
@@ -126,7 +127,7 @@ export function QuestionStage({
     questionData.text ||
     (isDisc
       ? `Pilihlah SATU yang PALING (P) & SATU yang KURANG (K) menggambarkan Anda:`
-      : `Pertanyaan ${currentTest?.name || ''} nomor ${currentQ + 1}`);
+      : `Pertanyaan ${testDisplayName(currentTest?.code, currentTest?.name)} nomor ${currentQ + 1}`);
 
   return (
     <div className="flex flex-col max-w-2xl w-full animate-fadeUp">

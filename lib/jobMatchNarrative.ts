@@ -5,13 +5,14 @@
 import { PAPI_ASPECT_DETAILS, type PapiAspect } from '@/lib/scoring/papi';
 import { MSDT_TYPE_DETAILS, type MsdtDimension } from '@/lib/scoring/msdt';
 import { BUNDLE_TEST_CODES, RECOMMENDATION_LABELS, type BundleTestCode, type FitDetails, type RecommendationStatus } from '@/lib/jobFit';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 
 export const TEST_LABELS: Record<BundleTestCode, string> = {
-  wpt: 'WPT (kemampuan kognitif)',
-  disc: 'DISC (gaya perilaku)',
-  bigfive: 'Big Five (kepribadian)',
-  papi: 'PAPI Kostick (preferensi kerja)',
-  msdt: 'MSDT (gaya kepemimpinan)',
+  wpt: TEST_DISPLAY_NAMES.wpt,
+  disc: TEST_DISPLAY_NAMES.disc,
+  bigfive: TEST_DISPLAY_NAMES.bigfive,
+  papi: TEST_DISPLAY_NAMES.papi,
+  msdt: TEST_DISPLAY_NAMES.msdt,
 };
 
 const STRENGTH_PHRASE: Record<BundleTestCode, string> = {

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { addCandidateToCampaign } from '@/app/(client)/clients/actions';
 import { BulkImportExcelModal } from './BulkImportExcelModal';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 interface CampaignDetailViewProps {
   initialCampaignData: any;
@@ -179,7 +180,7 @@ Terima kasih dan selamat mengerjakan!`;
                   key={t.id}
                   className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 font-mono font-bold text-xs rounded-lg border border-indigo-400/30"
                 >
-                  {t.code?.toUpperCase()} — {t.name}
+                  {testDisplayName(t.code, t.name)}
                 </span>
               ))
             )}

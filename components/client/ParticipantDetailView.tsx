@@ -8,6 +8,7 @@ import { CLINICIAN_PENDING_STATUS, isClinicianAdministered, isHiddenSrqReportIte
 import { formatRankedChoiceAnswer, sswSummaryText } from '@/lib/scoring/ssw';
 import { mathEnduranceSummaryText } from '@/lib/scoring/mathEndurance';
 import { MathEnduranceResultCards } from '@/components/reports/MathEnduranceResultCards';
+import { testDisplayInitial, testDisplayName } from '@/lib/testDisplayNames';
 import { Badge } from '@/components/ui/Badge';
 import { ActionPillLink } from '@/components/ui/Button';
 import {
@@ -274,7 +275,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                             return (
                               <div key={rIdx} className="flex items-center gap-2">
                                 <span className="font-mono font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 text-[10px]">
-                                  {r.test_code?.toUpperCase() || 'TES'}
+                                  {testDisplayName(r.test_code, r.test_name)}
                                 </span>
                                 <span className={`font-bold text-[11px] ${isDone ? 'text-emerald-700' : 'text-slate-400 italic'}`}>
                                   {labelStr}
@@ -306,7 +307,7 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           {pendingClinician.map((test: any) => (
             <p key={test.test_code}>
-              <span className="font-bold">{test.test_name}</span>: {CLINICIAN_PENDING_STATUS}
+              <span className="font-bold">{testDisplayName(test.test_code, test.test_name)}</span>: {CLINICIAN_PENDING_STATUS}
             </p>
           ))}
         </div>
@@ -363,11 +364,11 @@ export function ParticipantDetailView({ participantData, participantId }: Partic
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs font-mono shrink-0">
-                        {tr.test_code?.toUpperCase() || 'TES'}
+                        {testDisplayInitial(tr.test_code, tr.test_name)}
                       </div>
                       <div>
                         <h4 className="font-display font-bold text-sm text-slate-900">
-                          {tr.test_name} ({tr.test_code?.toUpperCase()})
+                          {testDisplayName(tr.test_code, tr.test_name)}
                         </h4>
                         <p className="text-[11px] text-slate-500">
                           {questions.length > 0 ? `${questions.length} Total Soal` : `${answeredCount} Jawaban Tersimpan`}

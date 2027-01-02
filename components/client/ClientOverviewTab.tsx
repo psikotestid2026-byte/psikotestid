@@ -4,6 +4,7 @@ import useSWR from 'swr';
 import { Brain, Users, Building, Activity, Wallet, PlusCircle, ArrowRight, CheckCircle2, Ticket, Link as LinkIcon, FileText } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { ActionPillLink } from '@/components/ui/Button';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 interface ClientOverviewTabProps {
   data: any;
@@ -41,7 +42,7 @@ export function ClientOverviewTab({ data }: ClientOverviewTabProps) {
     {
       step: 2,
       title: 'Beli Kuota Alat Tes',
-      description: 'Potong saldo wallet untuk membeli kuota tes (DISC, WPT, dll).',
+      description: 'Potong saldo wallet untuk membeli kuota tes (DISC Test, Tes Kognitif, dll).',
       href: '/clients/billing',
       buttonText: 'Beli Kuota Tes',
       icon: <Ticket className="w-4 h-4 text-indigo-400" />,
@@ -184,14 +185,12 @@ export function ClientOverviewTab({ data }: ClientOverviewTabProps) {
                 <div className="text-sm text-slate-400 text-center py-4">Belum ada kuota. Beli kuota menggunakan Saldo Wallet di atas.</div>
               ) : quotas.map((q: any) => {
                 const test = tests.find((t: any) => String(t.id) === String(q.test_id));
-                const testName = q.test_name || test?.name || 'Instrumen Psikotes';
-                const testCode = q.test_code || test?.code || 'TES';
+                const testName = testDisplayName(q.test_code || test?.code, q.test_name || test?.name);
 
                 return (
                   <div key={q.id} className="flex items-center justify-between border-b border-slate-50 pb-3">
                     <div>
                       <div className="font-bold text-slate-800 text-sm">{testName}</div>
-                      <div className="text-xs font-mono text-indigo-600 font-bold">{testCode.toUpperCase()}</div>
                     </div>
                     <div className="font-mono font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded-lg">{q.quota} Kuota</div>
                   </div>

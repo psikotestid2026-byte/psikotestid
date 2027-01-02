@@ -1,6 +1,7 @@
 import React from 'react';
 import { Circle, Line, Path, Svg, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { wptSectionModel } from '@/lib/reportTemplateV3';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 import { IconHeading, SectionBlock, cardStyles, theme } from '@/components/reports/v3/ReportShell';
 
 const ACCENT = '#7c3aed';
@@ -47,7 +48,7 @@ export function WptSection({
     <SectionBlock
       accent={ACCENT}
       kicker={`Bagian Tes ${sectionNumber}`}
-      title="Tes Kognitif"
+      title={TEST_DISPLAY_NAMES.wpt}
       lead={
         <View style={styles.gaugeCard}>
           <Svg width={360} height={168} viewBox="0 18 300 160">

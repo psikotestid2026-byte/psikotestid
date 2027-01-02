@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { sql } from '@/lib/neon';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 // POST: Purchase test quota using customer Saldo Wallet instantly
 export async function POST(req: Request) {
@@ -122,7 +123,7 @@ export async function POST(req: Request) {
         ${-totalCost},
         ${currentBalance},
         ${newBalance},
-        ${`Pembelian ${qty} kuota tes ${test.name} (${test.code}) menggunakan Saldo Wallet`}
+        ${`Pembelian ${qty} kuota tes ${testDisplayName(test.code, test.name)} menggunakan Saldo Wallet`}
       )
     `;
 
@@ -149,13 +150,13 @@ export async function POST(req: Request) {
         ${invoiceCode},
         ${qty},
         'CREDIT',
-        ${`Pembelian ${qty} kuota ${test.name} via Saldo Wallet`}
+        ${`Pembelian ${qty} kuota ${testDisplayName(test.code, test.name)} via Saldo Wallet`}
       )
     `;
 
     return NextResponse.json({
       success: true,
-      message: `Berhasil membeli ${qty} kuota tes ${test.name} sebesar Rp ${totalCost.toLocaleString('id-ID')} menggunakan Saldo Wallet!`,
+      message: `Berhasil membeli ${qty} kuota tes ${testDisplayName(test.code, test.name)} sebesar Rp ${totalCost.toLocaleString('id-ID')} menggunakan Saldo Wallet!`,
       data: {
         balance: newBalance,
         invoice_code: invoiceCode,

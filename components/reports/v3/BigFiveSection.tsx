@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import { bigFiveBars } from '@/lib/reportTemplateV3';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 import { IconHeading, SectionBlock, cardStyles, theme } from '@/components/reports/v3/ReportShell';
 
 const ACCENT = '#2563eb';
@@ -33,7 +34,7 @@ export function BigFiveSection({
     <SectionBlock
       accent={ACCENT}
       kicker={`Bagian Tes ${sectionNumber}`}
-      title="Big Five Personality Test"
+      title={TEST_DISPLAY_NAMES.bigfive}
       lead={
         <View style={[cardStyles.card, { backgroundColor: SOFT, borderTopColor: ACCENT }]}>
           <Text style={[cardStyles.cardTitle, { marginBottom: 6 }]}>Profil lima dimensi</Text>

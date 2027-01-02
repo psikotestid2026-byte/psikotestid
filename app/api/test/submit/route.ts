@@ -7,6 +7,7 @@ import { runScoringWithFallback } from '@/lib/participantScoring';
 import { getBundleCompletion, loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { getRequiredTestsForParticipant } from '@/lib/requiredTests';
 import { isIncompleteScore } from '@/lib/scoring/screening';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -156,15 +157,15 @@ export async function POST(req: Request) {
         if (!completion.isComplete) {
           const missingRows = completion.missing_test_ids.length
             ? await sql`
-                SELECT code FROM master_tests
+                SELECT code, name FROM master_tests
                 WHERE id = ANY(${completion.missing_test_ids}::int[])
               `
             : [];
           const missingCodes = missingRows.map((row: any) => String(row.code));
           return NextResponse.json(
             {
-              error: `Selesaikan semua tes terlebih dahulu. Belum selesai: ${missingCodes
-                .map((code) => code.toUpperCase())
+              error: `Selesaikan semua tes terlebih dahulu. Belum selesai: ${missingRows
+                .map((row: any) => testDisplayName(row.code, row.name))
                 .join(', ')}.`,
               missing_tests: missingCodes,
             },
@@ -248,7 +249,7 @@ export async function POST(req: Request) {
       const recorded = await loadCompletedMathEnduranceAnswers(participantId, testId);
       if (!recorded) {
         return NextResponse.json(
-          { error: 'Tes Math Endurance belum selesai. Waktu pengerjaan masih berjalan.' },
+          { error: 'Modified Endurance Test belum selesai. Waktu pengerjaan masih berjalan.' },
           { status: 409 }
         );
       }
