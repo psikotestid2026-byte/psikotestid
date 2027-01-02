@@ -27,7 +27,7 @@ import { ActionPillLink, Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { compressPaymentProof } from '@/lib/imageCompressor';
-import { testDisplayName, testShortLabel } from '@/lib/testDisplayNames';
+import { testDisplayName } from '@/lib/testDisplayNames';
 import {
   Wallet,
   PlusCircle,
@@ -306,7 +306,7 @@ export function BillingTab({ data, openTopUpOnMount = false }: BillingTabProps) 
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px] rounded-lg border border-indigo-200">
-                      {testShortLabel(t.code, t.name)}
+                      {testDisplayName(t.code, t.name)}
                     </span>
                     <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 font-bold text-[10px] rounded-full uppercase">
                       {t.category || 'ASMEN'}

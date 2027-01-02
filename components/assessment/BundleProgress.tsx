@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { testShortLabel } from '@/lib/testDisplayNames';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 interface BundleProgressProps {
   tests: Array<{ id: number; name: string; code?: string }>;
@@ -38,7 +38,7 @@ export function BundleProgress({ tests, activeIdx, completedTestIds, brandColor 
                   }`}
                 >
                   {isDone ? <Check className="w-3 h-3 shrink-0" /> : <span className="shrink-0">{idx + 1}.</span>}
-                  <span className="truncate">{testShortLabel(t.code, t.name)}</span>
+                  <span className="truncate">{testDisplayName(t.code, t.name)}</span>
                 </div>
               </li>
             );
