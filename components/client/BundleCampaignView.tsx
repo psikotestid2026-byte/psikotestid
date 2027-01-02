@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { testDisplayName } from '@/lib/testDisplayNames';
 import useSWR from 'swr';
 import {
   ArrowLeft,
@@ -55,10 +56,10 @@ const STATUS_CHIPS = [
 ] as const;
 
 const SCORE_COLUMNS = [
-  { key: 'wpt', label: 'WPT' },
-  { key: 'disc', label: 'DISC' },
-  { key: 'bigfive', label: 'Big Five' },
-  { key: 'papi', label: 'PAPI' },
+  { key: 'wpt', label: 'Tes Kognitif' },
+  { key: 'disc', label: 'DISC Test' },
+  { key: 'bigfive', label: 'Kepribadian Dasar' },
+  { key: 'papi', label: 'Sikap dan Kebutuhan Kerja' },
   { key: 'msdt', label: 'MSDT' },
 ] as const;
 
@@ -173,7 +174,7 @@ export function BundleCampaignView({
                 key={t.id}
                 className="px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 font-mono font-bold text-xs rounded-lg border border-indigo-400/30"
               >
-                {t.code?.toUpperCase()}
+                {testDisplayName(t.code, t.name)}
               </span>
             ))}
           </div>

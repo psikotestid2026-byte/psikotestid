@@ -39,7 +39,7 @@ const results = [
   {
     id: 1,
     test_code: 'disc',
-    test_name: 'DISC Personality',
+    test_name: 'DISC Test',
     category: 'PERSONALITY',
     scoring_data: {
       dominantLabel: 'SC',
@@ -54,14 +54,14 @@ const results = [
   {
     id: 2,
     test_code: 'bigfive',
-    test_name: 'Big Five Personality',
+    test_name: 'Kepribadian Dasar',
     category: 'PERSONALITY',
     scoring_data: calculateBigFiveScore(bigFiveAnswers),
   },
   {
     id: 3,
     test_code: 'papi',
-    test_name: 'PAPI Kostick',
+    test_name: 'Sikap dan Kebutuhan Kerja',
     category: 'PERSONALITY',
     scoring_data: {
       scores: {
@@ -74,7 +74,7 @@ const results = [
   {
     id: 4,
     test_code: 'wpt',
-    test_name: 'Wonderlic Personnel Test',
+    test_name: 'Tes Kognitif',
     category: 'COGNITIVE',
     scoring_data: calculateWptScore(wptAnswers),
   },

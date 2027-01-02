@@ -158,7 +158,7 @@ export function DiscPdfDocument({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>DISC PERSONALITY ASSESSMENT REPORT</Text>
+          <Text style={styles.title}>DISC TEST</Text>
           <Text style={styles.subtitle}>RuangTes Enterprise · Laporan Asesmen Kepribadian</Text>
         </View>
 

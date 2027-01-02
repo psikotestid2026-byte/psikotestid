@@ -64,26 +64,26 @@ const results = [
   {
     id: 1,
     test_code: 'wpt',
-    test_name: 'Wonderlic Personnel Test',
+    test_name: 'Tes Kognitif',
     scoring_data: calculateWptScore(wptAnswers),
   },
   {
     id: 2,
     test_code: 'disc',
-    test_name: 'DISC',
+    test_name: 'DISC Test',
     raw_answers: discAnswers,
     scoring_data: disc,
   },
   {
     id: 3,
     test_code: 'bigfive',
-    test_name: 'Big Five',
+    test_name: 'Kepribadian Dasar',
     scoring_data: calculateBigFiveScore(bigFiveAnswers),
   },
   {
     id: 4,
     test_code: 'papi',
-    test_name: 'PAPI Kostick',
+    test_name: 'Sikap dan Kebutuhan Kerja',
     scoring_data: {
       scores: {
         N: 9, G: 8, A: 7, L: 6, P: 6, I: 6, T: 6,

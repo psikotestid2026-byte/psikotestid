@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { DiscExampleCard } from './DiscExampleCard';
 import { AlertTriangle, CheckSquare } from 'lucide-react';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 interface InstructionStageProps {
   currentTest: any;
@@ -12,19 +13,20 @@ interface InstructionStageProps {
 
 export function InstructionStage({ currentTest, onStart, brandColor }: InstructionStageProps) {
   const isDisc = currentTest?.code?.toLowerCase() === 'disc';
+  const displayName = testDisplayName(currentTest?.code, currentTest?.name);
   const [hasAgreed, setHasAgreed] = useState(false);
 
   return (
     <div className="flex flex-col max-w-xl w-full animate-fadeUp">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
         <div className="p-6 text-white" style={{ backgroundColor: brandColor }}>
-          <h2 className="text-xl font-bold mb-1 font-display">Instruksi: {currentTest?.name}</h2>
+          <h2 className="text-xl font-bold mb-1 font-display">Instruksi: {displayName}</h2>
           <p className="text-white/80 text-xs">Mohon baca dengan teliti sebelum memulai.</p>
         </div>
 
         <div className="p-6 text-sm text-slate-600 leading-relaxed space-y-4">
           <p>
-            Ini adalah instruksi untuk asesmen {currentTest?.name}. Jawablah setiap pertanyaan dengan teliti dan jujur sesuai dengan diri Anda yang sebenarnya.{' '}
+            Ini adalah instruksi untuk asesmen {displayName}. Jawablah setiap pertanyaan dengan teliti dan jujur sesuai dengan diri Anda yang sebenarnya.{' '}
             {Number(currentTest?.duration_sec) > 0
               ? `Waktu pengerjaan asesmen ini adalah ±${Math.round(Number(currentTest.duration_sec) / 60)} menit.`
               : 'Asesmen ini tidak dibatasi waktu.'}

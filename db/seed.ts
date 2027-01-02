@@ -400,15 +400,15 @@ ON CONFLICT (section_key) DO UPDATE SET
 -- 4. MASTER TESTS SEED
 -- ==========================================
 INSERT INTO master_tests (code, name, category, description, duration_sec, price, instructions, is_active) VALUES
-('wpt', 'Wonderlic Personnel Test (WPT)', 'COGNITIVE', 'Tes kecerdasan kognitif dan daya tangkap logika penyelesaian masalah.', 720, 15000.00, 'Jawablah pertanyaan berikut dengan cepat dan tepat dalam waktu 12 menit.', TRUE),
-('disc', 'DISC Personality Assessment', 'PERSONALITY', 'Asesmen 4 kuadran pola perilaku dan gaya komunikasi individu.', 600, 15000.00, 'Pilih satu pernyataan yang PALING dan KURANG menggambarkan diri Anda di lingkungan kerja.', TRUE),
-('papi', 'PAPI Kostick Personality', 'PERSONALITY', 'Evaluasi 20 dimensi perilaku kerja dan gaya kepemimpinan.', 900, 20000.00, 'Pilih salah satu dari sepasang pernyataan (A atau B) yang paling sesuai dengan diri Anda.', TRUE),
+('wpt', 'Tes Kognitif', 'COGNITIVE', 'Tes kecerdasan kognitif dan daya tangkap logika penyelesaian masalah.', 720, 20000.00, 'Jawablah pertanyaan berikut dengan cepat dan tepat dalam waktu 12 menit.', TRUE),
+('disc', 'DISC Test', 'PERSONALITY', 'Asesmen 4 kuadran pola perilaku dan gaya komunikasi individu.', 600, 25000.00, 'Pilih satu pernyataan yang PALING dan KURANG menggambarkan diri Anda di lingkungan kerja.', TRUE),
+('papi', 'Sikap dan Kebutuhan Kerja', 'PERSONALITY', 'Evaluasi 20 dimensi perilaku kerja dan gaya kepemimpinan.', 900, 20000.00, 'Pilih salah satu dari sepasang pernyataan (A atau B) yang paling sesuai dengan diri Anda.', TRUE),
 ('mbti', 'Myers-Briggs Type Indicator (MBTI)', 'PERSONALITY', 'Identifikasi 16 tipe kepribadian dan preferensi psikologis.', 900, 20000.00, 'Pilih salah satu pernyataan (A atau B) yang paling mencerminkan diri Anda secara jujur.', TRUE),
 ('riasec', 'Holland RIASEC Interest Test', 'VOKASIONAL', 'Tes minat karir, vokasional, dan kecocokan bidang pekerjaan.', 900, 15000.00, 'Jawablah apakah Anda menyukai atau tidak menyukai aktivitas pekerjaan berikut.', TRUE),
 ('ist', 'Intelligenz Struktur Test (IST)', 'COGNITIVE', 'Tes komprehensif struktur inteligensi verbal, numerik, dan spasial.', 5400, 35000.00, 'Selesaikan sembilan subtes kemampuan berpikir logis dan analitis.', TRUE),
 ('tech_js', 'Javascript & Node.js Developer Test', 'TECHNICAL', 'Asesmen kemampuan teknikal pemrograman Javascript menengah-lanjut.', 1800, 30000.00, 'Jawablah pertanyaan teoritis dan koding konseptual.', TRUE),
 ('msdt', 'Management Style Diagnostic Test', 'LEADERSHIP', 'Evaluasi gaya kepemimpinan dan manajemen efektivitas organisasi.', 1200, 25000.00, 'Pilih salah satu pernyataan (A atau B) yang paling sesuai kecenderungan kepemimpinan Anda.', TRUE),
-('bigfive', 'Big Five Personality (OCEAN)', 'PERSONALITY', 'Asesmen 5 faktor kepribadian utama (Openness, Conscientiousness, Extraversion, Agreeableness, Neuroticism).', 900, 20000.00, 'Pilih tingkat persetujuan Anda terhadap pernyataan berikut (skala 1-5).', TRUE),
+('bigfive', 'Kepribadian Dasar', 'PERSONALITY', 'Asesmen 5 faktor kepribadian utama (Openness, Conscientiousness, Extraversion, Agreeableness, Neuroticism).', 900, 20000.00, 'Pilih tingkat persetujuan Anda terhadap pernyataan berikut (skala 1-5).', TRUE),
 ('enneagram', 'Enneagram Assessment', 'PERSONALITY', 'Asesmen 9 tipe kepribadian motivasi dasar manusia.', 1200, 20000.00, 'Pilih tingkat kecocokan setiap pernyataan dengan diri Anda.', TRUE)
 ON CONFLICT (code) DO UPDATE SET 
     name = EXCLUDED.name,
@@ -419,8 +419,8 @@ ON CONFLICT (code) DO UPDATE SET
 -- 5. TEST BUNDLES SEED
 -- ==========================================
 INSERT INTO test_bundles (code, name, description, bundle_price, is_active) VALUES
-('bundle_staff', 'Paket Rekrutmen Staf & Operasional', 'Kombinasi Tes Kognitif Logika (WPT) dan Asesmen Perilaku Kerja (DISC). Cocok untuk posisi Staf/Junior.', 25000.00, TRUE),
-('bundle_manager', 'Paket Executive Managerial', 'Paket lengkap WPT + DISC + PAPI Kostick + MSDT Kepemimpinan. Cocok untuk posisi Supervisor, Manager & Lead.', 60000.00, TRUE)
+('bundle_staff', 'Paket Rekrutmen Staf & Operasional', 'Kombinasi Tes Kognitif dan DISC Test. Cocok untuk posisi Staf/Junior.', 25000.00, TRUE),
+('bundle_manager', 'Paket Executive Managerial', 'Paket lengkap Tes Kognitif + DISC Test + Sikap dan Kebutuhan Kerja + MSDT Kepemimpinan. Cocok untuk posisi Supervisor, Manager & Lead.', 60000.00, TRUE)
 ON CONFLICT (code) DO UPDATE SET 
     name = EXCLUDED.name,
     bundle_price = EXCLUDED.bundle_price;
@@ -767,7 +767,7 @@ ON CONFLICT DO NOTHING;
 -- ==========================================
 INSERT INTO wallet_transactions (customer_id, order_id, type, amount, balance_before, balance_after, description) VALUES
 ((SELECT id FROM customers WHERE email = 'rekrutmen@gojek.com'), (SELECT id FROM test_orders WHERE invoice_code = 'ORD-20260613-002'), 'TOPUP', 2500000.00, 0.00, 2500000.00, 'Top-up saldo wallet via Transfer Manual BCA'),
-((SELECT id FROM customers WHERE email = 'hrd@telkomsel.co.id'), (SELECT id FROM test_orders WHERE invoice_code = 'ORD-20260614-001'), 'PURCHASE_QUOTA', -1500000.00, 6500000.00, 5000000.00, 'Pembelian 100 kuota WPT menggunakan Saldo Wallet')
+((SELECT id FROM customers WHERE email = 'hrd@telkomsel.co.id'), (SELECT id FROM test_orders WHERE invoice_code = 'ORD-20260614-001'), 'PURCHASE_QUOTA', -1500000.00, 6500000.00, 5000000.00, 'Pembelian 100 kuota Tes Kognitif menggunakan Saldo Wallet')
 ON CONFLICT DO NOTHING;
 
 -- ==========================================
@@ -800,7 +800,7 @@ ON CONFLICT DO NOTHING;
 -- ==========================================
 INSERT INTO quota_transactions (customer_id, test_id, participant_id, reference_id, quantity, type, description) VALUES
 ((SELECT id FROM customers WHERE email = 'rekrutmen@gojek.com'), (SELECT id FROM master_tests WHERE code = 'disc'), NULL, 'ORD-20260613-001', 45, 'CREDIT', 'Pembelian kuota DISC via BCA Virtual Account'),
-((SELECT id FROM customers WHERE email = 'hrd@telkomsel.co.id'), (SELECT id FROM master_tests WHERE code = 'wpt'), (SELECT id FROM participants WHERE access_token = 'part_budi_001'), 'PART-1', -1, 'DEBIT', 'Penggunaan kuota WPT: Budi Santoso (Seleksi Manajer IT Telkomsel 2026)')
+((SELECT id FROM customers WHERE email = 'hrd@telkomsel.co.id'), (SELECT id FROM master_tests WHERE code = 'wpt'), (SELECT id FROM participants WHERE access_token = 'part_budi_001'), 'PART-1', -1, 'DEBIT', 'Penggunaan kuota Tes Kognitif: Budi Santoso (Seleksi Manajer IT Telkomsel 2026)')
 ON CONFLICT DO NOTHING;
 
 -- ==========================================

@@ -12,6 +12,7 @@ import { QuestionStage } from '@/components/assessment/QuestionStage';
 import { MathEnduranceStage } from '@/components/assessment/MathEnduranceStage';
 import { TransitionStage, DoneStage } from '@/components/assessment/CompletionStage';
 import { BundleProgress } from '@/components/assessment/BundleProgress';
+import { testDisplayName } from '@/lib/testDisplayNames';
 import {
   buildParticipantSubmitBody,
   clearTabAssessmentBindings,
@@ -465,7 +466,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
     if (plan === 'none') return;
     timeUpHandledRef.current = true;
     if (plan === 'submit-wpt') {
-      toast.info('Waktu pengerjaan tes WPT telah habis! Jawaban Anda otomatis dikirim.');
+      toast.info('Waktu pengerjaan Tes Kognitif telah habis! Jawaban Anda otomatis dikirim.');
       void finishActiveTest();
       return;
     }
@@ -848,7 +849,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         return;
       }
 
-      toast.success(`Jawaban tes ${t.name || 'psikotes'} berhasil disimpan!`);
+      toast.success(`Jawaban tes ${testDisplayName(t.code, t.name) || 'psikotes'} berhasil disimpan!`);
       const nowCompleted = completedTestIds.includes(t.id) ? completedTestIds : [...completedTestIds, t.id];
       setCompletedTestIds(nowCompleted);
 
@@ -942,7 +943,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         <div className="bg-white border-b border-slate-100 px-4 py-2 sticky top-14 z-40">
           <div className="max-w-2xl mx-auto">
             <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">
-              <span>{currentTest?.name} · Soal {currentQ + 1}/{totalQuestions}</span>
+              <span>{testDisplayName(currentTest?.code, currentTest?.name)} · Soal {currentQ + 1}/{totalQuestions}</span>
               <span>{Math.round(((currentQ + 1) / totalQuestions) * 100)}%</span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
@@ -1036,7 +1037,7 @@ export default function AssessmentClient({ initialData }: { initialData: any }) 
         {(stageForUi === 'instruction' || stageForUi === 'questions') && isMathEndurance && participantId ? (
           <MathEnduranceStage
             testId={Number(currentTest.id)}
-            testName={currentTest?.name || 'Math Endurance'}
+            testName={testDisplayName(currentTest?.code, currentTest?.name)}
             participantId={participantId}
             assessmentToken={tabToken}
             brandColor={brandColor}

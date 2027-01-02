@@ -6,6 +6,7 @@ import { getAssessmentSecret, mintAssessmentToken, verifyAssessmentToken } from 
 import { loadRequiredTestsContext } from '@/lib/bundleCompletion';
 import { msdtTestIdToSkip } from '@/lib/requiredTests';
 import { normalizeParticipantText, openingNeedsAnswers, resolveParticipantProfile } from '@/lib/participantOpening';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 export async function submitBiodata(
   campaignId: number,
@@ -169,7 +170,7 @@ export async function submitBiodata(
         ${testItem.test_id},
         -1,
         'USAGE',
-        ${`Penggunaan 1 Kuota Tes ${testItem.test_code.toUpperCase()} (Self-Registration via Open Link)`}
+        ${`Penggunaan 1 Kuota Tes ${testDisplayName(testItem.test_code, testItem.test_name)} (Self-Registration via Open Link)`}
       )
     `;
   }

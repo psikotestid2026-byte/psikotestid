@@ -8,6 +8,7 @@ import useSWR from 'swr';
 import { Building, LayoutDashboard, Link as LinkIcon, Users, CreditCard, Settings, Wallet, PlusCircle, LogOut, Ticket, History, ShoppingBag } from 'lucide-react';
 import { TopBar } from '@/components/layout/TopBar';
 import { ActionPillLink, Button } from '@/components/ui/Button';
+import { testDisplayName } from '@/lib/testDisplayNames';
 
 interface ClientShellProps {
   initialData: any;
@@ -169,7 +170,7 @@ export function ClientShell({ initialData, children }: ClientShellProps) {
                     {quotas.length === 0 ? (
                       `Sisa Kuota: ${totalQuotas}`
                     ) : (
-                      quotas.map((q: any) => `${q.test_code?.toUpperCase() || 'TES'}: ${q.quota}`).join(' | ')
+                      quotas.map((q: any) => `${testDisplayName(q.test_code, q.test_name)}: ${q.quota}`).join(' | ')
                     )}
                   </span>
                 </div>

@@ -76,12 +76,12 @@ describe('getResultSummary (combined report summary table)', () => {
     expect(readWptReportFigures({ iq: 110, raw_score: 18 }).label).toBe('Rata-rata Atas');
   });
 
-  it('numbers every combined-report section, including Big Five', () => {
-    expect(numberedSectionTitle(3, 'LAPORAN BIG FIVE INVENTORY (BFI)')).toBe(
-      '3. LAPORAN BIG FIVE INVENTORY (BFI)'
+  it('numbers every combined-report section, including Kepribadian Dasar', () => {
+    expect(numberedSectionTitle(3, 'LAPORAN KEPRIBADIAN DASAR')).toBe(
+      '3. LAPORAN KEPRIBADIAN DASAR'
     );
-    expect(numberedSectionTitle(undefined, 'LAPORAN BIG FIVE INVENTORY (BFI)')).toBe(
-      'LAPORAN BIG FIVE INVENTORY (BFI)'
+    expect(numberedSectionTitle(undefined, 'LAPORAN KEPRIBADIAN DASAR')).toBe(
+      'LAPORAN KEPRIBADIAN DASAR'
     );
   });
 });

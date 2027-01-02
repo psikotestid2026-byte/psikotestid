@@ -79,7 +79,7 @@ async function authorize(req: Request, body: Record<string, unknown> | null) {
 
   const resolvedTestId = await resolveMathEnduranceTestId(testId);
   if (!resolvedTestId) {
-    return { error: NextResponse.json({ error: 'Tes ini bukan Math Endurance.' }, { status: 400 }) };
+    return { error: NextResponse.json({ error: 'Tes ini bukan Modified Endurance Test.' }, { status: 400 }) };
   }
 
   const member = await sql`

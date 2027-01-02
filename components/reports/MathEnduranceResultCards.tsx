@@ -19,7 +19,7 @@ export function MathEnduranceResultCards({
       {cards.map(({ result, model }) =>
         model ? (
           <section key={String(result.id ?? model.title)} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Math Endurance</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">{model.title}</div>
             <h4 className="mt-1 font-display text-base font-bold text-slate-900">{model.title}</h4>
             <p className="mt-1 text-sm text-slate-600 leading-relaxed">{model.whatItMeasures}</p>
 

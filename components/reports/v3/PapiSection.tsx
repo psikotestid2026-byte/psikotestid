@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import { papiSectionModel } from '@/lib/reportTemplateV3';
+import { TEST_DISPLAY_NAMES } from '@/lib/testDisplayNames';
 import { SectionBlock, theme } from '@/components/reports/v3/ReportShell';
 
 const ACCENT = '#0f9d74';
@@ -80,7 +81,7 @@ export function PapiSection({
     <SectionBlock
       accent={ACCENT}
       kicker={`Bagian Tes ${sectionNumber}`}
-      title="PAPI Kostick"
+      title={TEST_DISPLAY_NAMES.papi}
       subtitle={model.ringkasan}
       lead={
         <View>
